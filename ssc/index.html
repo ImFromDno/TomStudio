@@ -141,17 +141,127 @@
       cursor: not-allowed;
     }
 
+    /* Строка поиска + 2 иконки-счётчика + коробов + кнопка */
     .controls {
       display: grid;
-      grid-template-columns: 2fr 120px auto;
+      grid-template-columns: minmax(260px, 1fr) auto 105px auto;
       gap: 10px;
       align-items: end;
     }
 
-    @media (max-width: 720px) {
+    @media (max-width: 820px) {
       .controls {
-        grid-template-columns: 1fr;
+        grid-template-columns: 1fr 1fr;
       }
+      .search-col {
+        grid-column: 1 / -1;
+      }
+      .badges-col {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .search-col {
+      position: relative;
+    }
+
+    .search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-box input[type="text"] {
+      padding-right: 32px;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 2px 6px;
+      font-size: 16px;
+      line-height: 1;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+      border: none;
+    }
+
+    .search-dropdown {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      max-height: 280px;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--accent);
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+      z-index: 30;
+      display: none;
+    }
+
+    .search-dropdown.open {
+      display: block;
+    }
+
+    .search-item {
+      padding: 8px 11px;
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+
+    .search-item:last-child {
+      border-bottom: none;
+    }
+
+    .search-item:hover,
+    .search-item.active {
+      background: var(--surface);
+    }
+
+    .search-item-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .icon-counters {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 39px;
+    }
+
+    .icon-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 100%;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-weight: 700;
+      font-size: 13.5px;
+      white-space: nowrap;
+    }
+
+    .icon-badge span.ico {
+      font-size: 15px;
+      line-height: 1;
     }
 
     label {
@@ -163,8 +273,7 @@
     }
 
     input[type="text"],
-    input[type="number"],
-    select {
+    input[type="number"] {
       width: 100%;
       padding: 9px 11px;
       border-radius: 7px;
@@ -172,6 +281,7 @@
       background: var(--surface);
       color: var(--text);
       font-size: 13.5px;
+      height: 39px;
     }
 
     .status-box {
@@ -304,16 +414,34 @@
       </div>
 
       <div class="controls">
-        <div>
-          <label for="productSelect">Товар из справочника</label>
-          <select id="productSelect">
-            <option value="">— Загрузка справочника... —</option>
-          </select>
+        <div class="search-col">
+          <label for="productSearch">Поиск товара (название или GTIN)</label>
+          <div class="search-box">
+            <input type="text" id="productSearch" placeholder="Начните вводить название или GTIN..." autocomplete="off" />
+            <button type="button" class="clear-btn" id="btnClearSearch" title="Очистить поиск">×</button>
+          </div>
+          <div id="searchDropdown" class="search-dropdown"></div>
         </div>
+
+        <div class="badges-col">
+          <label>&nbsp;</label>
+          <div class="icon-counters">
+            <div class="icon-badge" id="badgeBoxes" title="Коробов по позиции">
+              <span class="ico">📦</span>
+              <span id="cntBoxesInline">0</span>
+            </div>
+            <div class="icon-badge" id="badgeSocket" title="Штучных кодов по позиции">
+              <span class="ico">🔌</span>
+              <span id="cntSocketInline">0</span>
+            </div>
+          </div>
+        </div>
+
         <div>
           <label for="boxQty">Коробов</label>
           <input type="number" id="boxQty" value="1" min="1" step="1" />
         </div>
+
         <div>
           <button type="button" class="primary" id="btnMake">Сформировать</button>
         </div>
@@ -369,7 +497,7 @@
             </tr>
           </thead>
           <tbody id="boxesBody">
-            <tr><td colspan="5" style="text-align:center; color:var(--muted); padding:14px;">Выберите товар</td></tr>
+            <tr><td colspan="5" style="text-align:center; color:var(--muted); padding:14px;">Найдите и выберите товар</td></tr>
           </tbody>
         </table>
       </div>
@@ -411,6 +539,8 @@
     var loadedProducts = [];
     var currentProduct = null;
     var lastText = "";
+    var activeDropdownIdx = -1;
+    var filteredDropdownList = [];
 
     function setStatus(text, cls) {
       var el = document.getElementById("statusBox");
@@ -478,15 +608,20 @@
       loadCompany(currentCompany, true);
     }
 
+    function getProductItemsCount(prod) {
+      return prod.boxes.reduce(function (s, b) { return s + b.items.length; }, 0);
+    }
+
     function loadCompany(companyKey, force) {
       var cfg = CONFIG[companyKey];
       currentProduct = null;
       loadedProducts = [];
       lastText = "";
+      document.getElementById("productSearch").value = "";
+      closeDropdown();
       document.getElementById("outArea").value = "";
       document.getElementById("btnCopy").disabled = true;
       document.getElementById("btnDownload").disabled = true;
-      document.getElementById("productSelect").innerHTML = '<option value="">— Загрузка... —</option>';
       resetView();
       setStatus("Загрузка " + cfg.title + "...", "");
 
@@ -546,12 +681,10 @@
         });
 
         loadedProducts = arr;
-        fillProductSelect(arr);
+        updateInlineCounters();
 
         var totalBoxes = arr.reduce(function (s, p) { return s + p.boxes.length; }, 0);
-        var totalItems = arr.reduce(function (s, p) {
-          return s + p.boxes.reduce(function (bs, bx) { return bs + bx.items.length; }, 0);
-        }, 0);
+        var totalItems = arr.reduce(function (s, p) { return s + getProductItemsCount(p); }, 0);
 
         setStatus(
           cfg.title + ": справочник " + arr.length + " поз., активных коробов " + totalBoxes + ", кодов " + totalItems + " шт.",
@@ -565,23 +698,65 @@
       });
     }
 
-    function fillProductSelect(arr) {
-      var sel = document.getElementById("productSelect");
-      var html = '<option value="">— Выберите позицию (' + arr.length + ') —</option>';
-      for (var i = 0; i < arr.length; i++) {
-        var p = arr[i];
-        html += '<option value="' + p.gtin + '">' + escapeHtml(p.name) + ' [' + p.boxes.length + ' кор.]</option>';
+    function updateInlineCounters() {
+      var boxesCnt = 0;
+      var itemsCnt = 0;
+      if (currentProduct) {
+        boxesCnt = currentProduct.boxes.length;
+        itemsCnt = getProductItemsCount(currentProduct);
+      } else if (loadedProducts.length) {
+        boxesCnt = loadedProducts.reduce(function (s, p) { return s + p.boxes.length; }, 0);
+        itemsCnt = loadedProducts.reduce(function (s, p) { return s + getProductItemsCount(p); }, 0);
       }
-      sel.innerHTML = html;
+      document.getElementById("cntBoxesInline").textContent = String(boxesCnt);
+      document.getElementById("cntSocketInline").textContent = String(itemsCnt);
     }
 
-    function onProductChange() {
-      var gtin = document.getElementById("productSelect").value;
+    function renderDropdown(query) {
+      var q = String(query || "").trim().toLowerCase();
+      var matches = loadedProducts.filter(function (p) {
+        if (!q) return true;
+        return p.name.toLowerCase().indexOf(q) !== -1 || p.gtin.indexOf(q) !== -1;
+      }).slice(0, 60);
+
+      filteredDropdownList = matches;
+      activeDropdownIdx = matches.length ? 0 : -1;
+
+      var dd = document.getElementById("searchDropdown");
+      if (!matches.length) {
+        dd.innerHTML = '<div class="search-item" style="cursor:default; color:var(--muted);">Ничего не найдено</div>';
+        dd.classList.add("open");
+        return;
+      }
+
+      var html = "";
+      for (var i = 0; i < matches.length; i++) {
+        var p = matches[i];
+        var cntItems = getProductItemsCount(p);
+        html += '<div class="search-item' + (i === activeDropdownIdx ? ' active' : '') + '" data-gtin="' + p.gtin + '">' +
+          '<span>' + escapeHtml(p.name) + '</span>' +
+          '<span class="search-item-sub">📦 ' + p.boxes.length + ' · 🔌 ' + cntItems + '</span>' +
+        '</div>';
+      }
+      dd.innerHTML = html;
+      dd.classList.add("open");
+    }
+
+    function closeDropdown() {
+      document.getElementById("searchDropdown").classList.remove("open");
+    }
+
+    function selectProductByGtin(gtin) {
       currentProduct = loadedProducts.find(function (p) { return p.gtin === gtin; }) || null;
+      if (currentProduct) {
+        document.getElementById("productSearch").value = currentProduct.name;
+      }
+      closeDropdown();
       lastText = "";
       document.getElementById("outArea").value = "";
       document.getElementById("btnCopy").disabled = true;
       document.getElementById("btnDownload").disabled = true;
+      updateInlineCounters();
       updateStats();
     }
 
@@ -592,7 +767,8 @@
       document.getElementById("stItems").textContent = "0";
       document.getElementById("stNorm").textContent = "—";
       document.getElementById("stPick").textContent = "0 кор. / 0 шт.";
-      document.getElementById("boxesBody").innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:14px;">Выберите товар</td></tr>';
+      document.getElementById("boxesBody").innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:14px;">Найдите и выберите товар</td></tr>';
+      updateInlineCounters();
     }
 
     function getEligibleBoxes(prod, skipInc) {
@@ -610,7 +786,7 @@
       var p = currentProduct;
       var skipInc = document.getElementById("skipIncomplete").checked;
       var req = Math.max(1, parseInt(document.getElementById("boxQty").value, 10) || 1);
-      var totalItems = p.boxes.reduce(function (s, b) { return s + b.items.length; }, 0);
+      var totalItems = getProductItemsCount(p);
       var eligible = getEligibleBoxes(p, skipInc);
       var picked = eligible.slice(0, req);
       var pickedSet = new Set(picked.map(function (b) { return b.sscc; }));
@@ -622,6 +798,7 @@
       document.getElementById("stItems").textContent = totalItems + " шт.";
       document.getElementById("stNorm").textContent = p.norm ? (p.norm + " шт.") : "—";
       document.getElementById("stPick").textContent = picked.length + " кор. / " + pickedItems + " шт.";
+      updateInlineCounters();
 
       var tbody = document.getElementById("boxesBody");
       if (!p.boxes.length) {
@@ -649,7 +826,7 @@
 
     function makeMatrixOutput() {
       if (!currentProduct) {
-        setStatus("Сначала выберите товар из списка.", "warn");
+        setStatus("Сначала найдите и выберите товар.", "warn");
         return;
       }
       var skipInc = document.getElementById("skipIncomplete").checked;
@@ -717,7 +894,58 @@
       document.getElementById("btnRefresh").addEventListener("click", function () {
         refreshCurrentCompany();
       });
-      document.getElementById("productSelect").addEventListener("change", onProductChange);
+
+      var searchInp = document.getElementById("productSearch");
+      searchInp.addEventListener("focus", function () {
+        renderDropdown(searchInp.value);
+      });
+      searchInp.addEventListener("input", function () {
+        if (currentProduct && searchInp.value !== currentProduct.name) {
+          currentProduct = null;
+          resetView();
+        }
+        renderDropdown(searchInp.value);
+      });
+      searchInp.addEventListener("keydown", function (e) {
+        var dd = document.getElementById("searchDropdown");
+        if (!dd.classList.contains("open") || !filteredDropdownList.length) return;
+        if (e.key === "ArrowDown") {
+          e.preventDefault();
+          activeDropdownIdx = (activeDropdownIdx + 1) % filteredDropdownList.length;
+          renderDropdown(searchInp.value);
+        } else if (e.key === "ArrowUp") {
+          e.preventDefault();
+          activeDropdownIdx = (activeDropdownIdx - 1 + filteredDropdownList.length) % filteredDropdownList.length;
+          renderDropdown(searchInp.value);
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          var picked = filteredDropdownList[activeDropdownIdx] || filteredDropdownList[0];
+          if (picked) selectProductByGtin(picked.gtin);
+        } else if (e.key === "Escape") {
+          closeDropdown();
+        }
+      });
+
+      document.getElementById("searchDropdown").addEventListener("click", function (e) {
+        var item = e.target.closest(".search-item[data-gtin]");
+        if (!item) return;
+        selectProductByGtin(item.getAttribute("data-gtin"));
+      });
+
+      document.getElementById("btnClearSearch").addEventListener("click", function () {
+        searchInp.value = "";
+        currentProduct = null;
+        resetView();
+        searchInp.focus();
+        renderDropdown("");
+      });
+
+      document.addEventListener("click", function (e) {
+        if (!e.target.closest(".search-col")) {
+          closeDropdown();
+        }
+      });
+
       document.getElementById("boxQty").addEventListener("input", updateStats);
       document.getElementById("btnMake").addEventListener("click", makeMatrixOutput);
       document.getElementById("skipIncomplete").addEventListener("change", updateStats);
