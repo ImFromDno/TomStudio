@@ -375,7 +375,7 @@
       padding: 9px 12px;
       border-radius: 8px;
       font-size: 12.5px;
-      line-height: 1.4;
+      line-height: 1.45;
       border: 1px solid var(--info-border);
       background: var(--info-bg);
       color: var(--info-text);
@@ -584,7 +584,6 @@
   <header class="page-header">
     <div class="ts-bar" aria-label="Tom Studio — SSC">
       <span class="ts-brand">Tom Studio</span>
-      <button type="button" class="bulb-btn" id="bulbToggleHeader" aria-label="Переключить тему" title="Переключить тему">💡</button>
       <span class="ts-divider" aria-hidden="true"></span>
       <span class="ts-project">SSC · System of Storage Codes</span>
     </div>
@@ -770,16 +769,16 @@
         const parsed = JSON.parse(raw);
         return {
           catalogs: {
-            belsvet: parsed?.catalogs?.belsvet || DEFAULT_SOURCES.catalogs.belsvet,
-            energodar: parsed?.catalogs?.energodar || DEFAULT_SOURCES.catalogs.energodar
+            belsvet: (parsed && parsed.catalogs && parsed.catalogs.belsvet) || DEFAULT_SOURCES.catalogs.belsvet,
+            energodar: (parsed && parsed.catalogs && parsed.catalogs.energodar) || DEFAULT_SOURCES.catalogs.energodar
           },
           databases: {
-            belsvet: parsed?.databases?.belsvet || DEFAULT_SOURCES.databases.belsvet,
-            energodar: parsed?.databases?.energodar || DEFAULT_SOURCES.databases.energodar
+            belsvet: (parsed && parsed.databases && parsed.databases.belsvet) || DEFAULT_SOURCES.databases.belsvet,
+            energodar: (parsed && parsed.databases && parsed.databases.energodar) || DEFAULT_SOURCES.databases.energodar
           }
         };
-      } catch {
-        return structuredClone(DEFAULT_SOURCES);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_SOURCES));
       }
     }
 
@@ -803,12 +802,11 @@
     const copyMatrixBtn = document.getElementById("copyMatrixBtn");
     const downloadMatrixTsvBtn = document.getElementById("downloadMatrixTsvBtn");
 
-    function setBanner(msg, type = "") {
-      bannerInfo.className = type ? `info-banner ${type}` : "info-banner";
+    function setBanner(msg, type) {
+      bannerInfo.className = type ? "info-banner " + type : "info-banner";
       bannerInfo.textContent = msg;
     }
 
-    // Парсер CSV с поддержкой кавычек и переносов строк внутри ячеек
     function parseCsv(text) {
       const rows = [];
       let row = [];
@@ -834,7 +832,8 @@
           } else if (ch === ",") {
             row.push(cur);
             cur = "";
-          } else if (ch === "" && next === "
+          } else if (ch === "
+" && next === "
 ") {
             row.push(cur);
             rows.push(row);
@@ -842,7 +841,8 @@
             cur = "";
             i++;
           } else if (ch === "
-" || ch === "") {
+" || ch === "
+") {
             row.push(cur);
             rows.push(row);
             row = [];
@@ -882,7 +882,6 @@
         if (!r || r.length < 2) continue;
         const gtinRaw = String(r[0] || "").trim();
         const name = String(r[1] || "").trim();
-        // Пропускаем заголовок или пустые строки
         if (!gtinRaw || !name || /gtin/i.test(gtinRaw)) continue;
         const gtin14 = normalizeGtin14(gtinRaw);
         if (!gtin14) continue;
@@ -891,12 +890,6 @@
       return map;
     }
 
-    // Структура листа базы:
-    // A (0): состояние (TRUE/FALSE)
-    // B (1): коробка SSCC
-    // C (2): хвост коробки (SSCC Base64)
-    // D (3): киз
-    // E (4): хвост киза (KIZ Base64)
     function parseDbRows(rows) {
       const result = [];
       for (let i = 0; i < rows.length; i++) {
@@ -909,7 +902,6 @@
         const kizB64 = String(r[4] || "").trim();
 
         if (!sscc && !kiz) continue;
-        // Пропуск случайного заголовка, если вдруг появится
         if (statusRaw === "СОСТОЯНИЕ" || statusRaw === "STATUS") continue;
 
         const isActive = statusRaw === "TRUE" || statusRaw === "1" || statusRaw === "ДА";
@@ -929,7 +921,6 @@
       const st = stateByCompany[companyKey];
       const byGtin = new Map();
 
-      // Сначала закладываем позиции из справочника
       for (const [gtin, item] of st.catalogMap.entries()) {
         byGtin.set(gtin, {
           gtin,
@@ -940,13 +931,12 @@
         });
       }
 
-      // Группируем активные строки (TRUE) по GTIN и SSCC
       for (const row of st.dbRows) {
         if (!row.isActive || !row.gtin || !row.sscc) continue;
         if (!byGtin.has(row.gtin)) {
           byGtin.set(row.gtin, {
             gtin: row.gtin,
-            name: `Позиция без названия в справочнике (GTIN ${row.gtin})`,
+            name: "Позиция без названия в справочнике (GTIN " + row.gtin + ")",
             boxesMap: new Map(),
             boxes: [],
             stdBoxSize: 0
@@ -970,11 +960,10 @@
       for (const prod of byGtin.values()) {
         prod.boxes = Array.from(prod.boxesMap.values());
         const counts = prod.boxes.map(b => b.items.length).filter(n => n > 0);
-        prod.stdBoxSize = counts.length ? Math.max(...counts) : 0;
+        prod.stdBoxSize = counts.length ? Math.max.apply(null, counts) : 0;
         list.push(prod);
       }
 
-      // Сначала товары, где есть доступные короба, далее по алфавиту
       list.sort((a, b) => {
         if (b.boxes.length !== a.boxes.length) return b.boxes.length - a.boxes.length;
         return a.name.localeCompare(b.name, "ru");
@@ -983,70 +972,136 @@
       st.products = list;
     }
 
-    async function fetchTextWithCache(url, cacheKey, forceRefresh = false) {
+    function fetchWithXhrFallback(url) {
+      return new Promise((resolve, reject) => {
+        if (window.fetch) {
+          fetch(url, { cache: "no-store" })
+            .then(resp => {
+              if (!resp.ok) throw new Error("HTTP " + resp.status);
+              return resp.text();
+            })
+            .then(resolve)
+            .catch(() => {
+              const xhr = new XMLHttpRequest();
+              xhr.open("GET", url, true);
+              xhr.onload = () => {
+                if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText);
+                else reject(new Error("HTTP " + xhr.status));
+              };
+              xhr.onerror = () => reject(new Error("Ошибка сети (CORS / доступ к CSV)"));
+              xhr.send();
+            });
+        } else {
+          const xhr = new XMLHttpRequest();
+          xhr.open("GET", url, true);
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText);
+            else reject(new Error("HTTP " + xhr.status));
+          };
+          xhr.onerror = () => reject(new Error("Ошибка сети (CORS / доступ к CSV)"));
+          xhr.send();
+        }
+      });
+    }
+
+    async function fetchTextWithCache(url, cacheKey, forceRefresh) {
       if (!forceRefresh) {
         try {
           const cached = localStorage.getItem(cacheKey);
           if (cached) {
             const obj = JSON.parse(cached);
-            if (obj && obj.url === url && typeof obj.text === "string") {
+            if (obj && obj.url === url && typeof obj.text === "string" && obj.text.length > 0) {
               return { text: obj.text, fromCache: true };
             }
           }
-        } catch {}
+        } catch (e) {}
       }
 
-      const sep = url.includes("?") ? "&" : "?";
-      const fetchUrl = `${url}${sep}_ts=${Date.now()}`;
-      const resp = await fetch(fetchUrl, { cache: "no-store" });
-      if (!resp.ok) {
-        throw new Error(`HTTP ${resp.status}`);
+      const sep = url.indexOf("?") >= 0 ? "&" : "?";
+      const fetchUrl = url + sep + "_ts=" + Date.now();
+      const text = await fetchWithXhrFallback(fetchUrl);
+
+      if (!text || /<!doctype html>|<html/i.test(text.slice(0, 200))) {
+        throw new Error("Получен HTML вместо CSV — проверьте публикацию листа в CSV");
       }
-      const text = await resp.text();
+
       try {
         localStorage.setItem(cacheKey, JSON.stringify({ url, text, savedAt: Date.now() }));
-      } catch {}
+      } catch (e) {}
       return { text, fromCache: false };
     }
 
-    async function loadCompanyData(companyKey, forceRefresh = false) {
-      setBanner(`Загрузка справочника и базы кодов (${companyKey === "belsvet" ? "БелСвет" : "ЭнергоДар"})...`);
+    function renderCompanyStatsBanner(companyKey, modeLabel) {
+      const st = stateByCompany[companyKey];
+      const activeBoxesCount = st.products.reduce((s, p) => s + p.boxes.length, 0);
+      const activeItemsCount = st.products.reduce(
+        (s, p) => s + p.boxes.reduce((bs, b) => bs + b.items.length, 0),
+        0
+      );
+      const companyTitle = companyKey === "belsvet" ? "БелСвет" : "ЭнергоДар";
+      setBanner(
+        companyTitle + " (" + modeLabel + "): позиций в справочнике — " + st.catalogMap.size +
+        ", активных коробов (TRUE) — " + activeBoxesCount +
+        ", кодов — " + activeItemsCount + " шт.",
+        "success"
+      );
+    }
+
+    async function loadCompanyData(companyKey, forceRefresh) {
+      const companyTitle = companyKey === "belsvet" ? "БелСвет" : "ЭнергоДар";
+      setBanner("Загрузка справочника и базы кодов (" + companyTitle + ")...");
+
+      const catUrl = sources.catalogs[companyKey];
+      const dbUrl = sources.databases[companyKey];
+      const st = stateByCompany[companyKey];
+
+      let catOk = false;
+      let dbOk = false;
+      let fromCacheBoth = false;
+      const errors = [];
+
       try {
-        const catUrl = sources.catalogs[companyKey];
-        const dbUrl = sources.databases[companyKey];
-
-        const [catRes, dbRes] = await Promise.all([
-          fetchTextWithCache(catUrl, `${STORAGE_KEY_CACHE}_cat_${companyKey}`, forceRefresh),
-          fetchTextWithCache(dbUrl, `${STORAGE_KEY_CACHE}_db_${companyKey}`, forceRefresh)
-        ]);
-
-        const st = stateByCompany[companyKey];
+        const catRes = await fetchTextWithCache(catUrl, STORAGE_KEY_CACHE + "_cat_" + companyKey, !!forceRefresh);
         st.catalogMap = parseCatalogRows(parseCsv(catRes.text));
-        st.dbRows = parseDbRows(parseCsv(dbRes.text));
-        buildCompanyProducts(companyKey);
-
-        const activeBoxesCount = st.products.reduce((s, p) => s + p.boxes.length, 0);
-        const activeItemsCount = st.products.reduce(
-          (s, p) => s + p.boxes.reduce((bs, b) => bs + b.items.length, 0),
-          0
-        );
-
-        selectedProduct = null;
-        searchInput.value = "";
-        lastGeneratedTsv = "";
-        matrixOutputArea.value = "";
-        copyMatrixBtn.disabled = true;
-        downloadMatrixTsvBtn.disabled = true;
-        resetDashboard();
-
-        const modeLabel = (catRes.fromCache && dbRes.fromCache) ? "из кэша браузера" : "из Google Таблиц";
-        setBanner(
-          `${companyKey === "belsvet" ? "БелСвет" : "ЭнергоДар"} (${modeLabel}): позиций в справочнике — ${st.catalogMap.size}, активных коробов (TRUE) — ${activeBoxesCount}, кодов — ${activeItemsCount} шт.`,
-          "success"
-        );
+        catOk = true;
+        fromCacheBoth = catRes.fromCache;
       } catch (err) {
+        errors.push("Справочник: " + err.message);
+      }
+
+      try {
+        const dbRes = await fetchTextWithCache(dbUrl, STORAGE_KEY_CACHE + "_db_" + companyKey, !!forceRefresh);
+        st.dbRows = parseDbRows(parseCsv(dbRes.text));
+        dbOk = true;
+        fromCacheBoth = fromCacheBoth && dbRes.fromCache;
+      } catch (err) {
+        errors.push("База кодов: " + err.message);
+      }
+
+      buildCompanyProducts(companyKey);
+
+      selectedProduct = null;
+      searchInput.value = "";
+      lastGeneratedTsv = "";
+      matrixOutputArea.value = "";
+      copyMatrixBtn.disabled = true;
+      downloadMatrixTsvBtn.disabled = true;
+      resetDashboard();
+
+      if (catOk || dbOk) {
+        const modeLabel = fromCacheBoth ? "из кэша браузера" : "из Google Таблиц";
+        renderCompanyStatsBanner(companyKey, modeLabel);
+        if (errors.length) {
+          setBanner(
+            companyTitle + " (" + modeLabel + "): позиций в справочнике — " + st.catalogMap.size +
+            ", строк в базе — " + st.dbRows.length + ". Частичная ошибка: " + errors.join("; "),
+            "warn"
+          );
+        }
+      } else {
         setBanner(
-          `Ошибка загрузки данных (${companyKey}): ${err.message}. Проверьте, что листы опубликованы как CSV и доступны по ссылке.`,
+          "Не удалось загрузить данные для " + companyTitle + " (" + errors.join(" · ") +
+          "). Если открываете с диска (file://), проверьте доступ к интернету или откройте опубликованную страницу.",
           "warn"
         );
       }
@@ -1063,13 +1118,8 @@
       document.getElementById("statIssueNote").textContent = "укажите кол-во коробов";
       document.getElementById("statTailStatus").textContent = "—";
       document.getElementById("statTailHint").textContent = "контроль неполной упаковки";
-      document.getElementById("boxesTableBody").innerHTML = `
-        <tr>
-          <td colspan="5" style="color: var(--muted); text-align: center; padding: 16px;">
-            Выберите позицию из справочника, чтобы увидеть доступные короба и их наполнение
-          </td>
-        </tr>
-      `;
+      document.getElementById("boxesTableBody").innerHTML =
+        '<tr><td colspan="5" style="color: var(--muted); text-align: center; padding: 16px;">Выберите позицию из справочника, чтобы увидеть доступные короба и их наполнение</td></tr>';
     }
 
     function renderSuggestions(query) {
@@ -1077,12 +1127,12 @@
       const list = stateByCompany[currentCompany].products;
       const matches = list.filter(item =>
         !q ||
-        item.name.toLowerCase().includes(q) ||
-        item.gtin.includes(q)
-      ).slice(0, 60);
+        item.name.toLowerCase().indexOf(q) >= 0 ||
+        item.gtin.indexOf(q) >= 0
+      ).slice(0, 80);
 
       if (!matches.length) {
-        suggestionsList.innerHTML = `<div class="suggestion-item"><span class="sug-name" style="color:var(--muted);">Позиции не найдены</span></div>`;
+        suggestionsList.innerHTML = '<div class="suggestion-item"><span class="sug-name" style="color:var(--muted);">Позиции не найдены</span></div>';
         suggestionsList.classList.add("is-open");
         return;
       }
@@ -1093,16 +1143,16 @@
         const partialCount = item.stdBoxSize > 0
           ? item.boxes.filter(b => b.items.length < item.stdBoxSize).length
           : 0;
-        return `
-          <div class="suggestion-item" data-gtin="${item.gtin}">
-            <span class="sug-name">${escapeHtml(item.name)}</span>
-            <span class="sug-meta">
-              <span>GTIN: <strong class="mono">${item.gtin}</strong></span>
-              <span>Коробов: <strong>${totalBoxes}</strong>${partialCount ? ` (неполных: ${partialCount})` : ""}</span>
-              <span>Кодов: <strong>${totalItems} шт.</strong>${item.stdBoxSize ? ` (норма: ${item.stdBoxSize})` : ""}</span>
-            </span>
-          </div>
-        `;
+        return (
+          '<div class="suggestion-item" data-gtin="' + escapeHtml(item.gtin) + '">' +
+            '<span class="sug-name">' + escapeHtml(item.name) + '</span>' +
+            '<span class="sug-meta">' +
+              '<span>GTIN: <strong class="mono">' + escapeHtml(item.gtin) + '</strong></span>' +
+              '<span>Коробов: <strong>' + totalBoxes + '</strong>' + (partialCount ? ' (неполных: ' + partialCount + ')' : '') + '</span>' +
+              '<span>Кодов: <strong>' + totalItems + ' шт.</strong>' + (item.stdBoxSize ? ' (норма: ' + item.stdBoxSize + ')' : '') + '</span>' +
+            '</span>' +
+          '</div>'
+        );
       }).join("");
       suggestionsList.classList.add("is-open");
     }
@@ -1145,24 +1195,24 @@
       const pickedItemsCount = picked.reduce((s, b) => s + b.count, 0);
 
       document.getElementById("selectedProductTitle").textContent = selectedProduct.name;
-      document.getElementById("selectedProductGtin").textContent = `GTIN: ${selectedProduct.gtin}`;
+      document.getElementById("selectedProductGtin").textContent = "GTIN: " + selectedProduct.gtin;
 
-      document.getElementById("statBoxesTotal").textContent = `${totalBoxes} кор.`;
-      document.getElementById("statBoxesBreakdown").textContent = `полных: ${fullBoxes} · неполных: ${partialBoxes}`;
+      document.getElementById("statBoxesTotal").textContent = totalBoxes + " кор.";
+      document.getElementById("statBoxesBreakdown").textContent = "полных: " + fullBoxes + " · неполных: " + partialBoxes;
 
-      document.getElementById("statItemsTotal").textContent = `${totalItems} шт.`;
+      document.getElementById("statItemsTotal").textContent = totalItems + " шт.";
       document.getElementById("statStdPack").textContent = selectedProduct.stdBoxSize
-        ? `норма короба: ${selectedProduct.stdBoxSize} шт.`
+        ? "норма короба: " + selectedProduct.stdBoxSize + " шт."
         : "нет активных коробов";
 
-      document.getElementById("statIssueSummary").textContent = `${picked.length} кор. / ${pickedItemsCount} шт.`;
+      document.getElementById("statIssueSummary").textContent = picked.length + " кор. / " + pickedItemsCount + " шт.";
       document.getElementById("statIssueNote").textContent = picked.length < reqBoxes
-        ? `запрошено ${reqBoxes}, доступно ${eligible.length}`
+        ? "запрошено " + reqBoxes + ", доступно " + eligible.length
         : "готово к выгрузке";
 
       const lastBox = selectedProduct.boxes[selectedProduct.boxes.length - 1];
       if (lastBox && selectedProduct.stdBoxSize > 0 && lastBox.items.length < selectedProduct.stdBoxSize) {
-        document.getElementById("statTailStatus").textContent = `${lastBox.items.length} из ${selectedProduct.stdBoxSize} шт.`;
+        document.getElementById("statTailStatus").textContent = lastBox.items.length + " из " + selectedProduct.stdBoxSize + " шт.";
         document.getElementById("statTailHint").textContent = skipPartial
           ? "защищён: не попадёт в автовыдачу"
           : "внимание: разрешён к выдаче";
@@ -1173,13 +1223,8 @@
 
       const tbody = document.getElementById("boxesTableBody");
       if (!selectedProduct.boxes.length) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="5" style="color: var(--muted); text-align: center; padding: 16px;">
-              По этой позиции сейчас нет коробов со статусом TRUE
-            </td>
-          </tr>
-        `;
+        tbody.innerHTML =
+          '<tr><td colspan="5" style="color: var(--muted); text-align: center; padding: 16px;">По этой позиции сейчас нет коробов со статусом TRUE</td></tr>';
         return;
       }
 
@@ -1189,21 +1234,21 @@
         const isPicked = pickedSsccSet.has(b.sscc);
         const rowClass = isPicked ? "is-selected" : (!isFull ? "is-partial" : "");
         const badge = isFull
-          ? `<span class="tag full">Полный (${cnt}/${selectedProduct.stdBoxSize})</span>`
-          : `<span class="tag partial">Неполный (${cnt}/${selectedProduct.stdBoxSize})</span>`;
+          ? '<span class="tag full">Полный (' + cnt + '/' + selectedProduct.stdBoxSize + ')</span>'
+          : '<span class="tag partial">Неполный (' + cnt + '/' + selectedProduct.stdBoxSize + ')</span>';
         let statusText = "В резерве";
         if (isPicked) statusText = "В текущей выдаче";
         else if (!isFull && skipPartial) statusText = "Пропущен (неполный)";
 
-        return `
-          <tr class="${rowClass}">
-            <td>${i + 1}</td>
-            <td class="mono">${escapeHtml(b.sscc)}</td>
-            <td><strong>${cnt} шт.</strong></td>
-            <td>${badge}</td>
-            <td>${statusText}</td>
-          </tr>
-        `;
+        return (
+          '<tr class="' + rowClass + '">' +
+            '<td>' + (i + 1) + '</td>' +
+            '<td class="mono">' + escapeHtml(b.sscc) + '</td>' +
+            '<td><strong>' + cnt + ' шт.</strong></td>' +
+            '<td>' + badge + '</td>' +
+            '<td>' + statusText + '</td>' +
+          '</tr>'
+        );
       }).join("");
     }
 
@@ -1240,9 +1285,9 @@
 
       picked.forEach((box) => {
         box.items.forEach(item => {
-          lines.push(`${item.kiz}	${item.kizB64}`);
+          lines.push(item.kiz + "	" + item.kizB64);
         });
-        lines.push(`${box.sscc}	${box.ssccB64}`);
+        lines.push(box.sscc + "	" + box.ssccB64);
       });
 
       lastGeneratedTsv = lines.join("
@@ -1253,18 +1298,18 @@
 
       const totalCodes = picked.reduce((s, b) => s + b.count, 0);
       setBanner(
-        `Сформирован файл для Project Matrix: ${picked.length} кор. (${totalCodes} КИЗ + ${picked.length} SSCC).`,
+        "Сформирован файл для Project Matrix: " + picked.length + " кор. (" + totalCodes + " КИЗ + " + picked.length + " SSCC).",
         "success"
       );
     }
 
-    // Переключение компании БелСвет / ЭнергоДар
     document.querySelectorAll(".company-tab[data-company]").forEach(tab => {
-      tab.addEventListener("click", () => {
+      tab.addEventListener("click", (e) => {
+        e.preventDefault();
         const nextCompany = tab.getAttribute("data-company");
-        if (nextCompany === currentCompany) return;
+        if (!nextCompany || nextCompany === currentCompany) return;
         currentCompany = nextCompany;
-        document.querySelectorAll(".company-tab").forEach(t => {
+        document.querySelectorAll(".company-tab[data-company]").forEach(t => {
           t.classList.toggle("is-active", t.getAttribute("data-company") === currentCompany);
         });
         loadCompanyData(currentCompany, false);
@@ -1297,7 +1342,12 @@
 
     copyMatrixBtn.addEventListener("click", async () => {
       if (!lastGeneratedTsv) return;
-      await navigator.clipboard.writeText(lastGeneratedTsv);
+      try {
+        await navigator.clipboard.writeText(lastGeneratedTsv);
+      } catch (e) {
+        matrixOutputArea.select();
+        document.execCommand("copy");
+      }
       setBanner("Строки для Project Matrix скопированы в буфер обмена.", "success");
     });
 
@@ -1307,13 +1357,12 @@
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `ssc_${currentCompany}_${selectedProduct.gtin}.tsv`;
+      a.download = "ssc_" + currentCompany + "_" + selectedProduct.gtin + ".tsv";
       a.click();
       URL.revokeObjectURL(url);
-      setBanner(`Файл ssc_${currentCompany}_${selectedProduct.gtin}.tsv скачан.`, "success");
+      setBanner("Файл ssc_" + currentCompany + "_" + selectedProduct.gtin + ".tsv скачан.", "success");
     });
 
-    // Блок управления ссылками CSV
     const catBelInput = document.getElementById("catalogBelsvetUrl");
     const catEnInput = document.getElementById("catalogEnergodarUrl");
     const dbBelInput = document.getElementById("dbBelsvetUrl");
@@ -1344,48 +1393,45 @@
       };
       try {
         localStorage.setItem(STORAGE_KEY_SOURCES, JSON.stringify(sources));
-      } catch {}
+      } catch (e) {}
       loadCompanyData(currentCompany, true);
     });
 
     document.getElementById("resetSourcesBtn").addEventListener("click", () => {
-      sources = structuredClone(DEFAULT_SOURCES);
+      sources = JSON.parse(JSON.stringify(DEFAULT_SOURCES));
       try {
         localStorage.removeItem(STORAGE_KEY_SOURCES);
-      } catch {}
+      } catch (e) {}
       syncSourceInputs();
       loadCompanyData(currentCompany, true);
     });
 
-    // Переключатель темы Tom Studio
-    const bulbEls = [
-      document.getElementById("bulbToggleHeader"),
-      document.getElementById("bulbToggle")
-    ].filter(Boolean);
+    // Переключатель темы Tom Studio — только в нижнем блоке
+    const bulbToggleEl = document.getElementById("bulbToggle");
 
     function isEffectiveDarkTheme() {
       const explicit = document.documentElement.getAttribute("data-theme");
       if (explicit === "dark") return true;
       if (explicit === "light") return false;
-      return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
     }
 
     function syncBulbButton() {
+      if (!bulbToggleEl) return;
       const dark = isEffectiveDarkTheme();
-      bulbEls.forEach(btn => {
-        btn.classList.toggle("is-lit", !dark);
-        btn.classList.toggle("is-off", dark);
-        btn.title = dark ? "Тёмная тема — включить свет" : "Светлая тема — выключить свет";
-      });
+      bulbToggleEl.classList.toggle("is-lit", !dark);
+      bulbToggleEl.classList.toggle("is-off", dark);
+      bulbToggleEl.title = dark ? "Тёмная тема — включить свет" : "Светлая тема — выключить свет";
     }
 
-    bulbEls.forEach(btn => {
-      btn.addEventListener("click", () => {
+    if (bulbToggleEl) {
+      bulbToggleEl.addEventListener("click", (e) => {
+        e.preventDefault();
         const nextDark = !isEffectiveDarkTheme();
         document.documentElement.setAttribute("data-theme", nextDark ? "dark" : "light");
         syncBulbButton();
       });
-    });
+    }
 
     if (window.matchMedia) {
       window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
@@ -1394,6 +1440,7 @@
         }
       });
     }
+
     syncBulbButton();
     syncSourceInputs();
     loadCompanyData(currentCompany, false);
