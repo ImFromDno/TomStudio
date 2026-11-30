@@ -3,1447 +3,717 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="color-scheme" content="light dark" />
-  <title>Tom Studio — SSC (System of Storage Codes)</title>
-  <!-- Заметка: позже подключить кастомный favicon -->
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%231d4ed8'/><path d='M12 46L26 18l8 14 6-10 12 24H12z' fill='%23ffffff'/></svg>" />
-
+  <title>Tom Studio · SSC</title>
   <style>
     :root {
-      --bg: #f4f4f9;
+      --bg: #f3f4f6;
       --card: #ffffff;
-      --card-2: #fafafa;
-      --text: #333333;
-      --muted: #666666;
-      --border: #dddddd;
-      --shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-      --accent: #1a73e8;
-      --accent-hover: #1557b0;
-      --success: #137333;
-      --success-bg: #e6f4ea;
-      --success-border: #ceead6;
-      --warn-text: #9a6700;
-      --warn-bg: #fef7e0;
-      --warn-border: #fde293;
-      --info-text: #174ea6;
-      --info-bg: #e8f0fe;
-      --info-border: #d2e3fc;
-      --bar-bg: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%);
-      --bar-border: rgba(147, 197, 253, 0.28);
-      --bar-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+      --surface: #f9fafb;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #d1d5db;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --ok-bg: #dcfce7;
+      --ok-text: #166534;
+      --warn-bg: #fef3c7;
+      --warn-text: #92400e;
+      --bar-bg: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
     }
 
-    @media (prefers-color-scheme: dark) {
-      :root:not([data-theme="light"]) {
-        --bg: #0f172a;
-        --card: #1e293b;
-        --card-2: #0b1220;
-        --text: #f8fafc;
-        --muted: #94a3b8;
-        --border: #334155;
-        --shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
-        --accent: #3b82f6;
-        --accent-hover: #2563eb;
-        --success: #86efac;
-        --success-bg: rgba(34, 197, 94, 0.14);
-        --success-border: rgba(34, 197, 94, 0.35);
-        --warn-text: #fde68a;
-        --warn-bg: rgba(245, 158, 11, 0.14);
-        --warn-border: rgba(245, 158, 11, 0.35);
-        --info-text: #bfdbfe;
-        --info-bg: rgba(59, 130, 246, 0.14);
-        --info-border: rgba(59, 130, 246, 0.35);
-        --bar-bg: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
-        --bar-border: rgba(96, 165, 250, 0.32);
-        --bar-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
-      }
-    }
-
-    :root[data-theme="dark"] {
-      --bg: #0f172a;
+    body.dark {
+      --bg: #0b1120;
       --card: #1e293b;
-      --card-2: #0b1220;
+      --surface: #0f172a;
       --text: #f8fafc;
       --muted: #94a3b8;
       --border: #334155;
-      --shadow: 0 6px 14px rgba(0, 0, 0, 0.35);
       --accent: #3b82f6;
       --accent-hover: #2563eb;
-      --success: #86efac;
-      --success-bg: rgba(34, 197, 94, 0.14);
-      --success-border: rgba(34, 197, 94, 0.35);
+      --ok-bg: rgba(34, 197, 94, 0.16);
+      --ok-text: #86efac;
+      --warn-bg: rgba(245, 158, 11, 0.16);
       --warn-text: #fde68a;
-      --warn-bg: rgba(245, 158, 11, 0.14);
-      --warn-border: rgba(245, 158, 11, 0.35);
-      --info-text: #bfdbfe;
-      --info-bg: rgba(59, 130, 246, 0.14);
-      --info-border: rgba(59, 130, 246, 0.35);
-      --bar-bg: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
-      --bar-border: rgba(96, 165, 250, 0.32);
-      --bar-shadow: 0 10px 24px rgba(0, 0, 0, 0.42);
+      --bar-bg: linear-gradient(135deg, #1d4ed8 0%, #090d16 100%);
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
+    * { box-sizing: border-box; }
 
     body {
-      margin: 8px auto 24px;
-      padding: 0 15px 15px;
-      max-width: 1100px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 16px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
-    .page-header {
-      margin-bottom: 14px;
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
     }
 
     .ts-bar {
       display: flex;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
-      padding: 13px 18px;
-      border-radius: 14px;
+      padding: 14px 18px;
+      border-radius: 12px;
       background: var(--bar-bg);
-      border: 1px solid var(--bar-border);
-      box-shadow: var(--bar-shadow);
       color: #ffffff;
+      margin-bottom: 14px;
     }
 
     .ts-brand {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 800;
-      letter-spacing: -0.02em;
-      line-height: 1.1;
-      color: #ffffff;
-      white-space: nowrap;
     }
 
-    .ts-divider {
-      width: 1px;
-      height: 22px;
-      background: rgba(255, 255, 255, 0.26);
-      flex-shrink: 0;
-    }
-
-    .page-header .ts-divider {
-      margin-left: auto;
-    }
-
-    .ts-project {
-      font-size: 14.5px;
-      font-weight: 600;
-      letter-spacing: 0.01em;
-      line-height: 1.2;
-      color: #e2e8f0;
-      text-align: right;
-      white-space: nowrap;
-    }
-
-    .bulb-btn {
-      appearance: none;
-      margin-left: auto;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 34px;
-      height: 34px;
-      padding: 0;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.22);
-      background: rgba(255, 255, 255, 0.08);
-      font-size: 18px;
-      line-height: 1;
-      cursor: pointer;
-      flex-shrink: 0;
-      transition: transform 0.15s ease, background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-    }
-
-    .bulb-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
-      transform: scale(1.05);
-    }
-
-    .bulb-btn.is-lit {
-      background: rgba(250, 204, 21, 0.2);
-      border-color: rgba(253, 224, 71, 0.65);
-      box-shadow: 0 0 14px rgba(250, 204, 21, 0.55);
-      opacity: 1;
-    }
-
-    .bulb-btn.is-off {
-      opacity: 0.45;
-      filter: grayscale(0.85);
-      box-shadow: none;
+    .ts-sub {
+      font-size: 14px;
+      opacity: 0.9;
     }
 
     .card {
       background: var(--card);
-      padding: 18px;
-      border-radius: 10px;
-      margin-bottom: 14px;
-      box-shadow: var(--shadow);
       border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
     }
 
-    .card-head {
+    .row-top {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       margin-bottom: 12px;
     }
 
-    .panel-title {
-      font-size: 15px;
-      font-weight: 700;
+    .title {
       margin: 0;
-      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
     }
 
-    .company-tabs {
+    .btn-group {
       display: inline-flex;
       gap: 6px;
-      background: var(--card-2);
-      padding: 4px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
+      flex-wrap: wrap;
     }
 
-    .company-tab {
-      appearance: none;
-      border: none;
-      background: transparent;
-      color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
-      padding: 7px 14px;
-      border-radius: 7px;
+    button {
+      font: inherit;
       cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 600;
     }
 
-    .company-tab.is-active {
+    button:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    button.primary {
       background: var(--accent);
+      border-color: var(--accent);
       color: #ffffff;
     }
 
-    .search-grid {
+    button.primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    button.active-tab {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .controls {
       display: grid;
-      grid-template-columns: minmax(0, 2.2fr) minmax(130px, 0.7fr) auto;
+      grid-template-columns: 2fr 120px auto;
       gap: 10px;
       align-items: end;
     }
 
-    @media (max-width: 780px) {
-      .search-grid {
+    @media (max-width: 720px) {
+      .controls {
         grid-template-columns: 1fr;
       }
     }
 
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      position: relative;
-    }
-
-    .field-label {
-      font-size: 11.5px;
+    label {
+      display: block;
+      font-size: 12px;
       font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
       color: var(--muted);
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
 
     input[type="text"],
     input[type="number"],
-    input[type="url"] {
+    select {
       width: 100%;
       padding: 9px 11px;
-      border: 1px solid var(--border);
       border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
       font-size: 13.5px;
-      background: var(--card-2);
-      color: var(--text);
-      outline: none;
     }
 
-    input[type="text"]:focus,
-    input[type="number"]:focus,
-    input[type="url"]:focus {
-      border-color: var(--accent);
-    }
-
-    .suggestions-list {
-      position: absolute;
-      top: 100%;
-      left: 0;
-      right: 0;
-      margin-top: 4px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      box-shadow: var(--shadow);
-      max-height: 250px;
-      overflow-y: auto;
-      z-index: 30;
-      display: none;
-    }
-
-    .suggestions-list.is-open {
-      display: block;
-    }
-
-    .suggestion-item {
-      padding: 9px 12px;
-      border-bottom: 1px solid var(--border);
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .suggestion-item:last-child {
-      border-bottom: none;
-    }
-
-    .suggestion-item:hover,
-    .suggestion-item.is-active {
-      background: var(--info-bg);
-    }
-
-    .sug-name {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-    }
-
-    .sug-meta {
-      font-size: 11.5px;
-      color: var(--muted);
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
-
-    .sug-meta strong {
-      color: var(--accent);
-    }
-
-    button.action-btn {
-      padding: 9px 14px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
-      background: var(--card-2);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: border-color 0.15s ease, background-color 0.15s ease;
-    }
-
-    button.action-btn.small {
-      padding: 6px 10px;
-      font-size: 12px;
-    }
-
-    button.action-btn:hover:not(:disabled) {
-      border-color: var(--accent);
-    }
-
-    button.action-btn:disabled {
-      opacity: 0.48;
-      cursor: not-allowed;
-    }
-
-    button.action-btn.primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
-
-    button.action-btn.primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    .info-banner {
+    .status-box {
       margin-top: 12px;
-      padding: 9px 12px;
+      padding: 10px 12px;
       border-radius: 8px;
-      font-size: 12.5px;
-      line-height: 1.45;
-      border: 1px solid var(--info-border);
-      background: var(--info-bg);
-      color: var(--info-text);
+      font-size: 13px;
+      background: var(--surface);
+      border: 1px solid var(--border);
     }
 
-    .info-banner.warn {
-      border-color: var(--warn-border);
+    .status-box.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border-color: transparent;
+    }
+
+    .status-box.warn {
       background: var(--warn-bg);
       color: var(--warn-text);
+      border-color: transparent;
     }
 
-    .info-banner.success {
-      border-color: var(--success-border);
-      background: var(--success-bg);
-      color: var(--success);
-    }
-
-    .summary-grid {
+    .stats {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
     }
 
-    @media (max-width: 760px) {
-      .summary-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    @media (max-width: 720px) {
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
       }
     }
 
-    .stat-box {
-      background: var(--card-2);
+    .stat {
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 10px 12px;
     }
 
-    .stat-label {
+    .stat-k {
       font-size: 12px;
       color: var(--muted);
     }
 
-    .stat-value {
-      margin-top: 3px;
-      font-size: 1.15rem;
+    .stat-v {
+      font-size: 18px;
       font-weight: 700;
-      color: var(--text);
-    }
-
-    .stat-sub {
       margin-top: 2px;
-      font-size: 11px;
-      color: var(--muted);
     }
 
-    .stat-value.accent { color: var(--accent); }
-    .stat-value.ok { color: var(--success); }
-    .stat-value.warn { color: var(--warn-text); }
-
-    .boxes-table-wrap {
+    .table-wrap {
       overflow-x: auto;
       border: 1px solid var(--border);
       border-radius: 8px;
-      background: var(--card-2);
     }
 
-    table.boxes-table {
+    table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 12.5px;
+      font-size: 13px;
     }
 
-    table.boxes-table th,
-    table.boxes-table td {
+    th, td {
       padding: 8px 10px;
       border-bottom: 1px solid var(--border);
       text-align: left;
       white-space: nowrap;
     }
 
-    table.boxes-table th {
-      font-size: 11.5px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
+    th {
+      background: var(--surface);
       color: var(--muted);
-      background: var(--card);
+      font-size: 12px;
     }
 
-    table.boxes-table tr:last-child td {
+    tr:last-child td {
       border-bottom: none;
-    }
-
-    table.boxes-table tr.is-partial {
-      background: var(--warn-bg);
-    }
-
-    table.boxes-table tr.is-selected {
-      background: var(--success-bg);
     }
 
     .mono {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
-    .tag {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 700;
-    }
-
-    .tag.full {
-      background: var(--success-bg);
-      color: var(--success);
-      border: 1px solid var(--success-border);
-    }
-
-    .tag.partial {
-      background: var(--warn-bg);
-      color: var(--warn-text);
-      border: 1px solid var(--warn-border);
-    }
-
-    .options-inline {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
-
-    .opt-check {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text);
-      cursor: pointer;
-      user-select: none;
-    }
-
-    .opt-check input[type="checkbox"] {
-      width: 16px;
-      height: 16px;
-      accent-color: var(--accent);
-      margin: 0;
-    }
-
     textarea {
       width: 100%;
-      min-height: 190px;
+      min-height: 180px;
       padding: 10px 12px;
-      border-radius: 7px;
+      border-radius: 8px;
       border: 1px solid var(--border);
-      background: var(--card-2);
+      background: var(--surface);
       color: var(--text);
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12px;
-      line-height: 1.4;
-      resize: vertical;
-      outline: none;
       white-space: pre;
       overflow: auto;
     }
 
-    .sources-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 10px;
-      margin-top: 8px;
+    .opt-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 13px;
+      font-weight: 600;
     }
 
-    @media (max-width: 780px) {
-      .sources-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .page-footer {
-      margin-top: 18px;
-    }
-
-    @media (max-width: 440px) {
-      .ts-bar {
-        padding: 11px 15px;
-        gap: 8px;
-      }
-
-      .ts-brand {
-        font-size: 18px;
-      }
-
-      .ts-divider {
-        height: 19px;
-      }
-
-      .ts-project {
-        font-size: 14px;
-      }
+    .footer-bar {
+      margin-top: 14px;
     }
   </style>
 </head>
 <body>
-  <header class="page-header">
-    <div class="ts-bar" aria-label="Tom Studio — SSC">
+  <div class="wrap">
+    <div class="ts-bar">
       <span class="ts-brand">Tom Studio</span>
-      <span class="ts-divider" aria-hidden="true"></span>
-      <span class="ts-project">SSC · System of Storage Codes</span>
+      <span class="ts-sub">SSC · System of Storage Codes</span>
     </div>
-  </header>
 
-  <!-- Блок 1: Выбор компании, запрос товара по названию и выдача коробами -->
-  <section class="card">
-    <div class="card-head">
-      <h2 class="panel-title">Запрос кодов по названию товара (выдача строго коробками)</h2>
-      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div class="company-tabs" role="tablist" aria-label="Компания">
-          <button type="button" class="company-tab is-active" data-company="belsvet">БелСвет</button>
-          <button type="button" class="company-tab" data-company="energodar">ЭнергоДар</button>
+    <div class="card">
+      <div class="row-top">
+        <h2 class="title">Выбор компании и товара</h2>
+        <div class="btn-group">
+          <button type="button" id="btnCompanyBelsvet" class="active-tab" onclick="selectCompany('belsvet')">БелСвет</button>
+          <button type="button" id="btnCompanyEnergodar" onclick="selectCompany('energodar')">ЭнергоДар</button>
+          <button type="button" id="btnRefresh" onclick="refreshCurrentCompany()">Обновить CSV</button>
         </div>
-        <button type="button" class="action-btn small" id="reloadDataBtn">Обновить CSV</button>
+      </div>
+
+      <div class="controls">
+        <div>
+          <label for="productSelect">Товар из справочника</label>
+          <select id="productSelect" onchange="onProductChange()">
+            <option value="">— Загрузка справочника... —</option>
+          </select>
+        </div>
+        <div>
+          <label for="boxQty">Коробов</label>
+          <input type="number" id="boxQty" value="1" min="1" step="1" oninput="updateStats()" />
+        </div>
+        <div>
+          <button type="button" class="primary" onclick="makeMatrixOutput()">Сформировать</button>
+        </div>
+      </div>
+
+      <div id="statusBox" class="status-box">Инициализация...</div>
+    </div>
+
+    <div class="card">
+      <div class="row-top">
+        <h2 class="title" id="prodTitle">Остатки по позиции</h2>
+        <span class="mono" id="prodGtin" style="font-size:12px; color:var(--muted);">GTIN: —</span>
+      </div>
+
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-k">Коробов (TRUE)</div>
+          <div class="stat-v" id="stBoxes">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">Штучных кодов</div>
+          <div class="stat-v" id="stItems">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">Норма короба</div>
+          <div class="stat-v" id="stNorm">—</div>
+        </div>
+        <div class="stat">
+          <div class="stat-k">К выдаче</div>
+          <div class="stat-v" id="stPick">0 кор. / 0 шт.</div>
+        </div>
       </div>
     </div>
 
-    <div class="search-grid">
-      <div class="field-group">
-        <label class="field-label" for="productSearchInput">Название товара из справочника (или GTIN)</label>
-        <input
-          type="text"
-          id="productSearchInput"
-          autocomplete="off"
-          placeholder="Начните вводить название товара из справочника..."
-        />
-        <div class="suggestions-list" id="suggestionsList"></div>
-      </div>
-
-      <div class="field-group">
-        <label class="field-label" for="boxesCountInput">Сколько коробов выдать</label>
-        <input type="number" id="boxesCountInput" value="1" min="1" max="999" step="1" />
-      </div>
-
-      <div class="field-group">
-        <button type="button" class="action-btn primary" id="buildIssueBtn">Сформировать файл для Matrix</button>
-      </div>
-    </div>
-
-    <div class="info-banner" id="bannerInfo">
-      Загружаю справочник и базу кодов для выбранной компании...
-    </div>
-  </section>
-
-  <!-- Блок 2: Остатки по выбранной позиции -->
-  <section class="card">
-    <div class="card-head">
-      <h2 class="panel-title" id="selectedProductTitle">Остатки по позиции: не выбрано</h2>
-      <span class="mono" style="font-size: 12px; color: var(--muted);" id="selectedProductGtin">GTIN: —</span>
-    </div>
-
-    <div class="summary-grid">
-      <div class="stat-box">
-        <div class="stat-label">Доступно коробов (TRUE)</div>
-        <div class="stat-value accent" id="statBoxesTotal">0</div>
-        <div class="stat-sub" id="statBoxesBreakdown">полных: 0 · неполных: 0</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Доступно штучных кодов</div>
-        <div class="stat-value ok" id="statItemsTotal">0 шт.</div>
-        <div class="stat-sub" id="statStdPack">норма короба: —</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Попадёт в текущую выдачу</div>
-        <div class="stat-value" id="statIssueSummary">0 кор. / 0 шт.</div>
-        <div class="stat-sub" id="statIssueNote">укажите кол-во коробов</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Статус последнего короба</div>
-        <div class="stat-value warn" id="statTailStatus">—</div>
-        <div class="stat-sub" id="statTailHint">контроль неполной упаковки</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Блок 3: Список коробов по выбранной позиции -->
-  <section class="card">
-    <div class="card-head">
-      <h2 class="panel-title">Короба в базе по выбранной позиции (очередь выдачи)</h2>
-      <div class="options-inline" style="margin-bottom: 0;">
-        <label class="opt-check" for="onlyFullBoxesCheck">
-          <input type="checkbox" id="onlyFullBoxesCheck" checked />
+    <div class="card">
+      <div class="row-top">
+        <h2 class="title">Короба в базе</h2>
+        <label class="opt-row" style="margin:0;">
+          <input type="checkbox" id="skipIncomplete" checked onchange="updateStats()" />
           <span>Не брать неполные короба автоматически</span>
         </label>
       </div>
-    </div>
 
-    <div class="boxes-table-wrap">
-      <table class="boxes-table">
-        <thead>
-          <tr>
-            <th>#</th>
-            <th>SSCC короба (00)</th>
-            <th>Кодов внутри</th>
-            <th>Наполнение</th>
-            <th>Статус в выдаче</th>
-          </tr>
-        </thead>
-        <tbody id="boxesTableBody">
-          <tr>
-            <td colspan="5" style="color: var(--muted); text-align: center; padding: 16px;">
-              Выберите позицию из справочника, чтобы увидеть доступные короба и их наполнение
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <!-- Блок 4: Готовый файл для загрузки в Project Matrix -->
-  <section class="card">
-    <div class="card-head">
-      <h2 class="panel-title">Предпросмотр файла для Project Matrix (штучные коды + SSCC короба)</h2>
-      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-        <button type="button" class="action-btn small" id="copyMatrixBtn" disabled>Копировать строки</button>
-        <button type="button" class="action-btn primary small" id="downloadMatrixTsvBtn" disabled>Скачать .tsv для Matrix</button>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>SSCC</th>
+              <th>Кодов</th>
+              <th>Тип</th>
+              <th>Очередь</th>
+            </tr>
+          </thead>
+          <tbody id="boxesBody">
+            <tr><td colspan="5" style="text-align:center; color:var(--muted); padding:14px;">Выберите товар</td></tr>
+          </tbody>
+        </table>
       </div>
     </div>
-    <textarea id="matrixOutputArea" readonly placeholder="После нажатия «Сформировать файл для Matrix» здесь появятся сгруппированные строки (сначала штучные коды короба, затем код самого короба SSCC) — готовые для вставки или загрузки в Project Matrix..."></textarea>
-  </section>
 
-  <!-- Блок 5: Источники CSV (справочники и базы кодов) -->
-  <section class="card">
-    <div class="card-head">
-      <h2 class="panel-title">Источники данных (Google Таблицы · CSV)</h2>
-      <button type="button" class="action-btn small" id="toggleSourcesBtn">Свернуть / развернуть</button>
-    </div>
-    <div id="sourcesBody">
-      <div class="sources-grid">
-        <div class="field-group">
-          <label class="field-label" for="catalogBelsvetUrl">Справочник БелСвет (CSV)</label>
-          <input type="url" id="catalogBelsvetUrl" />
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="catalogEnergodarUrl">Справочник ЭнергоДар (CSV)</label>
-          <input type="url" id="catalogEnergodarUrl" />
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="dbBelsvetUrl">База кодов БелСвет (CSV)</label>
-          <input type="url" id="dbBelsvetUrl" />
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="dbEnergodarUrl">База кодов ЭнергоДар (CSV)</label>
-          <input type="url" id="dbEnergodarUrl" />
+    <div class="card">
+      <div class="row-top">
+        <h2 class="title">Выдача для Project Matrix</h2>
+        <div class="btn-group">
+          <button type="button" id="btnCopy" disabled onclick="copyOutput()">Копировать</button>
+          <button type="button" id="btnDownload" class="primary" disabled onclick="downloadOutput()">Скачать .tsv</button>
         </div>
       </div>
-      <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px;">
-        <button type="button" class="action-btn primary small" id="saveSourcesBtn">Сохранить ссылки и загрузить</button>
-        <button type="button" class="action-btn small" id="resetSourcesBtn">Вернуть ссылки по умолчанию</button>
-      </div>
+      <textarea id="outArea" readonly placeholder="Здесь появятся строки: сначала штучные коды короба, затем сам SSCC..."></textarea>
     </div>
-  </section>
 
-  <footer class="page-footer">
-    <div class="ts-bar" aria-label="Tom Studio — SSC">
+    <div class="ts-bar footer-bar">
       <span class="ts-brand">Tom Studio</span>
-      <button type="button" class="bulb-btn" id="bulbToggle" aria-label="Переключить тему" title="Переключить тему">💡</button>
-      <span class="ts-divider" aria-hidden="true"></span>
-      <span class="ts-project">SSC · System of Storage Codes</span>
+      <button type="button" id="btnTheme" onclick="toggleTheme()">💡 Тема</button>
+      <span class="ts-sub">SSC · System of Storage Codes</span>
     </div>
-  </footer>
+  </div>
 
   <script>
-    const DEFAULT_SOURCES = {
-      catalogs: {
-        belsvet: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTF_e2qsgUoRP_k6TZp0iP4Ybvy8yhVpr6JPHqmO0LpSFsvj0vIqLTLWdb8j_3dqWcdxdas0h8JhHMY/pub?gid=0&single=true&output=csv",
-        energodar: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTF_e2qsgUoRP_k6TZp0iP4Ybvy8yhVpr6JPHqmO0LpSFsvj0vIqLTLWdb8j_3dqWcdxdas0h8JhHMY/pub?gid=21252746&single=true&output=csv"
+    var CONFIG = {
+      belsvet: {
+        title: "БелСвет",
+        catalogUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTF_e2qsgUoRP_k6TZp0iP4Ybvy8yhVpr6JPHqmO0LpSFsvj0vIqLTLWdb8j_3dqWcdxdas0h8JhHMY/pub?gid=0&single=true&output=csv",
+        dbUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTAshwyk9vhnZYJA_P66at3K37yu3b_P2MFhwapmLfBKUJ1zLktpLcH3JdZAQtiddIYYON77ZqzxJGd/pub?gid=0&single=true&output=csv"
       },
-      databases: {
-        belsvet: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTAshwyk9vhnZYJA_P66at3K37yu3b_P2MFhwapmLfBKUJ1zLktpLcH3JdZAQtiddIYYON77ZqzxJGd/pub?gid=0&single=true&output=csv",
-        energodar: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTAshwyk9vhnZYJA_P66at3K37yu3b_P2MFhwapmLfBKUJ1zLktpLcH3JdZAQtiddIYYON77ZqzxJGd/pub?gid=2083454400&single=true&output=csv"
+      energodar: {
+        title: "ЭнергоДар",
+        catalogUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTF_e2qsgUoRP_k6TZp0iP4Ybvy8yhVpr6JPHqmO0LpSFsvj0vIqLTLWdb8j_3dqWcdxdas0h8JhHMY/pub?gid=21252746&single=true&output=csv",
+        dbUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTAshwyk9vhnZYJA_P66at3K37yu3b_P2MFhwapmLfBKUJ1zLktpLcH3JdZAQtiddIYYON77ZqzxJGd/pub?gid=2083454400&single=true&output=csv"
       }
     };
 
-    const STORAGE_KEY_SOURCES = "tomstudio_ssc_sources_v1";
-    const STORAGE_KEY_CACHE = "tomstudio_ssc_cache_v1";
+    var currentCompany = "belsvet";
+    var loadedProducts = [];
+    var currentProduct = null;
+    var lastText = "";
 
-    function loadSavedSources() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_SOURCES);
-        if (!raw) return structuredClone(DEFAULT_SOURCES);
-        const parsed = JSON.parse(raw);
-        return {
-          catalogs: {
-            belsvet: (parsed && parsed.catalogs && parsed.catalogs.belsvet) || DEFAULT_SOURCES.catalogs.belsvet,
-            energodar: (parsed && parsed.catalogs && parsed.catalogs.energodar) || DEFAULT_SOURCES.catalogs.energodar
-          },
-          databases: {
-            belsvet: (parsed && parsed.databases && parsed.databases.belsvet) || DEFAULT_SOURCES.databases.belsvet,
-            energodar: (parsed && parsed.databases && parsed.databases.energodar) || DEFAULT_SOURCES.databases.energodar
-          }
-        };
-      } catch (e) {
-        return JSON.parse(JSON.stringify(DEFAULT_SOURCES));
-      }
+    function setStatus(text, cls) {
+      var el = document.getElementById("statusBox");
+      el.className = "status-box" + (cls ? " " + cls : "");
+      el.textContent = text;
     }
 
-    let sources = loadSavedSources();
-    let currentCompany = "belsvet";
-
-    const stateByCompany = {
-      belsvet: { catalogMap: new Map(), products: [], dbRows: [] },
-      energodar: { catalogMap: new Map(), products: [], dbRows: [] }
-    };
-
-    let selectedProduct = null;
-    let lastGeneratedTsv = "";
-
-    const searchInput = document.getElementById("productSearchInput");
-    const suggestionsList = document.getElementById("suggestionsList");
-    const boxesCountInput = document.getElementById("boxesCountInput");
-    const onlyFullBoxesCheck = document.getElementById("onlyFullBoxesCheck");
-    const bannerInfo = document.getElementById("bannerInfo");
-    const matrixOutputArea = document.getElementById("matrixOutputArea");
-    const copyMatrixBtn = document.getElementById("copyMatrixBtn");
-    const downloadMatrixTsvBtn = document.getElementById("downloadMatrixTsvBtn");
-
-    function setBanner(msg, type) {
-      bannerInfo.className = type ? "info-banner " + type : "info-banner";
-      bannerInfo.textContent = msg;
+    function toggleTheme() {
+      document.body.classList.toggle("dark");
+      var isDark = document.body.classList.contains("dark");
+      document.getElementById("btnTheme").textContent = isDark ? "🌙 Тёмная" : "💡 Светлая";
     }
 
-    function parseCsv(text) {
-      const rows = [];
-      let row = [];
-      let cur = "";
-      let inQuotes = false;
-
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i];
-        const next = text[i + 1];
-
-        if (inQuotes) {
-          if (ch === '"' && next === '"') {
-            cur += '"';
-            i++;
-          } else if (ch === '"') {
-            inQuotes = false;
-          } else {
-            cur += ch;
-          }
+    function parseCSV(str) {
+      var rows = [], row = [], cur = "", q = false;
+      for (var i = 0; i < str.length; i++) {
+        var c = str[i], n = str[i + 1];
+        if (q) {
+          if (c === '"' && n === '"') { cur += '"'; i++; }
+          else if (c === '"') { q = false; }
+          else { cur += c; }
         } else {
-          if (ch === '"') {
-            inQuotes = true;
-          } else if (ch === ",") {
-            row.push(cur);
-            cur = "";
-          } else if (ch === "
-" && next === "
-") {
-            row.push(cur);
-            rows.push(row);
-            row = [];
-            cur = "";
-            i++;
-          } else if (ch === "
-" || ch === "
-") {
-            row.push(cur);
-            rows.push(row);
-            row = [];
-            cur = "";
-          } else {
-            cur += ch;
-          }
+          if (c === '"') { q = true; }
+          else if (c === ",") { row.push(cur); cur = ""; }
+          else if (c === "
+" && n === "
+") { row.push(cur); rows.push(row); row = []; cur = ""; i++; }
+          else if (c === "
+" || c === "
+") { row.push(cur); rows.push(row); row = []; cur = ""; }
+          else { cur += c; }
         }
       }
-      if (cur.length > 0 || row.length > 0) {
-        row.push(cur);
-        rows.push(row);
-      }
+      if (cur.length || row.length) { row.push(cur); rows.push(row); }
       return rows;
     }
 
-    function normalizeGtin14(raw) {
-      const digits = String(raw || "").replace(/\D+/g, "");
-      if (!digits) return "";
-      if (digits.length === 13) return "0" + digits;
-      if (digits.length >= 14) return digits.slice(-14);
-      return digits.padStart(14, "0");
+    function normGtin(val) {
+      var d = String(val || "").replace(/\D+/g, "");
+      if (!d) return "";
+      if (d.length === 13) return "0" + d;
+      if (d.length >= 14) return d.slice(-14);
+      return d.padStart(14, "0");
     }
 
-    function extractGtinFromKiz(kizText) {
-      const s = String(kizText || "");
-      const m = s.match(/(?:\(01\)|^01)(\d{14})/);
+    function extractGtin(kiz) {
+      var m = String(kiz || "").match(/(?:\(01\)|^01)(\d{14})/);
       if (m) return m[1];
-      const digits = s.replace(/\D+/g, "");
-      return digits.length >= 14 ? digits.slice(0, 14) : "";
+      var d = String(kiz || "").replace(/\D+/g, "");
+      return d.length >= 14 ? d.slice(0, 14) : "";
     }
 
-    function parseCatalogRows(rows) {
-      const map = new Map();
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i];
-        if (!r || r.length < 2) continue;
-        const gtinRaw = String(r[0] || "").trim();
-        const name = String(r[1] || "").trim();
-        if (!gtinRaw || !name || /gtin/i.test(gtinRaw)) continue;
-        const gtin14 = normalizeGtin14(gtinRaw);
-        if (!gtin14) continue;
-        map.set(gtin14, { gtin: gtin14, name });
-      }
-      return map;
-    }
-
-    function parseDbRows(rows) {
-      const result = [];
-      for (let i = 0; i < rows.length; i++) {
-        const r = rows[i];
-        if (!r || r.length < 4) continue;
-        const statusRaw = String(r[0] || "").trim().toUpperCase();
-        const sscc = String(r[1] || "").trim();
-        const ssccB64 = String(r[2] || "").trim();
-        const kiz = String(r[3] || "").trim();
-        const kizB64 = String(r[4] || "").trim();
-
-        if (!sscc && !kiz) continue;
-        if (statusRaw === "СОСТОЯНИЕ" || statusRaw === "STATUS") continue;
-
-        const isActive = statusRaw === "TRUE" || statusRaw === "1" || statusRaw === "ДА";
-        result.push({
-          isActive,
-          sscc,
-          ssccB64,
-          kiz,
-          kizB64,
-          gtin: extractGtinFromKiz(kiz)
-        });
-      }
-      return result;
-    }
-
-    function buildCompanyProducts(companyKey) {
-      const st = stateByCompany[companyKey];
-      const byGtin = new Map();
-
-      for (const [gtin, item] of st.catalogMap.entries()) {
-        byGtin.set(gtin, {
-          gtin,
-          name: item.name,
-          boxesMap: new Map(),
-          boxes: [],
-          stdBoxSize: 0
-        });
-      }
-
-      for (const row of st.dbRows) {
-        if (!row.isActive || !row.gtin || !row.sscc) continue;
-        if (!byGtin.has(row.gtin)) {
-          byGtin.set(row.gtin, {
-            gtin: row.gtin,
-            name: "Позиция без названия в справочнике (GTIN " + row.gtin + ")",
-            boxesMap: new Map(),
-            boxes: [],
-            stdBoxSize: 0
-          });
-        }
-        const prod = byGtin.get(row.gtin);
-        if (!prod.boxesMap.has(row.sscc)) {
-          prod.boxesMap.set(row.sscc, {
-            sscc: row.sscc,
-            ssccB64: row.ssccB64,
-            items: []
-          });
-        }
-        prod.boxesMap.get(row.sscc).items.push({
-          kiz: row.kiz,
-          kizB64: row.kizB64
-        });
-      }
-
-      const list = [];
-      for (const prod of byGtin.values()) {
-        prod.boxes = Array.from(prod.boxesMap.values());
-        const counts = prod.boxes.map(b => b.items.length).filter(n => n > 0);
-        prod.stdBoxSize = counts.length ? Math.max.apply(null, counts) : 0;
-        list.push(prod);
-      }
-
-      list.sort((a, b) => {
-        if (b.boxes.length !== a.boxes.length) return b.boxes.length - a.boxes.length;
-        return a.name.localeCompare(b.name, "ru");
-      });
-
-      st.products = list;
-    }
-
-    function fetchWithXhrFallback(url) {
-      return new Promise((resolve, reject) => {
-        if (window.fetch) {
-          fetch(url, { cache: "no-store" })
-            .then(resp => {
-              if (!resp.ok) throw new Error("HTTP " + resp.status);
-              return resp.text();
-            })
-            .then(resolve)
-            .catch(() => {
-              const xhr = new XMLHttpRequest();
-              xhr.open("GET", url, true);
-              xhr.onload = () => {
-                if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText);
-                else reject(new Error("HTTP " + xhr.status));
-              };
-              xhr.onerror = () => reject(new Error("Ошибка сети (CORS / доступ к CSV)"));
-              xhr.send();
-            });
-        } else {
-          const xhr = new XMLHttpRequest();
-          xhr.open("GET", url, true);
-          xhr.onload = () => {
-            if (xhr.status >= 200 && xhr.status < 300) resolve(xhr.responseText);
-            else reject(new Error("HTTP " + xhr.status));
-          };
-          xhr.onerror = () => reject(new Error("Ошибка сети (CORS / доступ к CSV)"));
-          xhr.send();
-        }
+    function loadCsvUrl(url, force) {
+      var finalUrl = url + (url.indexOf("?") >= 0 ? "&" : "?") + "_t=" + Date.now();
+      return fetch(finalUrl, { cache: force ? "reload" : "no-store" }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.text();
       });
     }
 
-    async function fetchTextWithCache(url, cacheKey, forceRefresh) {
-      if (!forceRefresh) {
-        try {
-          const cached = localStorage.getItem(cacheKey);
-          if (cached) {
-            const obj = JSON.parse(cached);
-            if (obj && obj.url === url && typeof obj.text === "string" && obj.text.length > 0) {
-              return { text: obj.text, fromCache: true };
-            }
+    function selectCompany(companyKey) {
+      currentCompany = companyKey;
+      document.getElementById("btnCompanyBelsvet").className = companyKey === "belsvet" ? "active-tab" : "";
+      document.getElementById("btnCompanyEnergodar").className = companyKey === "energodar" ? "active-tab" : "";
+      loadCompany(companyKey, false);
+    }
+
+    function refreshCurrentCompany() {
+      loadCompany(currentCompany, true);
+    }
+
+    function loadCompany(companyKey, force) {
+      var cfg = CONFIG[companyKey];
+      currentProduct = null;
+      loadedProducts = [];
+      lastText = "";
+      document.getElementById("outArea").value = "";
+      document.getElementById("btnCopy").disabled = true;
+      document.getElementById("btnDownload").disabled = true;
+      document.getElementById("productSelect").innerHTML = '<option value="">— Загрузка... —</option>';
+      resetView();
+      setStatus("Загрузка " + cfg.title + "...", "");
+
+      Promise.all([
+        loadCsvUrl(cfg.catalogUrl, force),
+        loadCsvUrl(cfg.dbUrl, force)
+      ]).then(function (results) {
+        var catRows = parseCSV(results[0]);
+        var dbRows = parseCSV(results[1]);
+
+        var map = new Map();
+        for (var i = 0; i < catRows.length; i++) {
+          var r = catRows[i];
+          if (!r || r.length < 2) continue;
+          var gRaw = String(r[0] || "").trim();
+          var name = String(r[1] || "").trim();
+          if (!gRaw || !name || /gtin/i.test(gRaw)) continue;
+          var g14 = normGtin(gRaw);
+          if (g14) map.set(g14, { gtin: g14, name: name, boxesMap: new Map(), boxes: [], norm: 0 });
+        }
+
+        for (var j = 0; j < dbRows.length; j++) {
+          var dr = dbRows[j];
+          if (!dr || dr.length < 4) continue;
+          var st = String(dr[0] || "").trim().toUpperCase();
+          if (st !== "TRUE" && st !== "1" && st !== "ДА") continue;
+          var sscc = String(dr[1] || "").trim();
+          var ssccB64 = String(dr[2] || "").trim();
+          var kiz = String(dr[3] || "").trim();
+          var kizB64 = String(dr[4] || "").trim();
+          var gtin = extractGtin(kiz);
+          if (!gtin || !sscc) continue;
+
+          if (!map.has(gtin)) {
+            map.set(gtin, { gtin: gtin, name: "Без названия (" + gtin + ")", boxesMap: new Map(), boxes: [], norm: 0 });
           }
-        } catch (e) {}
-      }
-
-      const sep = url.indexOf("?") >= 0 ? "&" : "?";
-      const fetchUrl = url + sep + "_ts=" + Date.now();
-      const text = await fetchWithXhrFallback(fetchUrl);
-
-      if (!text || /<!doctype html>|<html/i.test(text.slice(0, 200))) {
-        throw new Error("Получен HTML вместо CSV — проверьте публикацию листа в CSV");
-      }
-
-      try {
-        localStorage.setItem(cacheKey, JSON.stringify({ url, text, savedAt: Date.now() }));
-      } catch (e) {}
-      return { text, fromCache: false };
-    }
-
-    function renderCompanyStatsBanner(companyKey, modeLabel) {
-      const st = stateByCompany[companyKey];
-      const activeBoxesCount = st.products.reduce((s, p) => s + p.boxes.length, 0);
-      const activeItemsCount = st.products.reduce(
-        (s, p) => s + p.boxes.reduce((bs, b) => bs + b.items.length, 0),
-        0
-      );
-      const companyTitle = companyKey === "belsvet" ? "БелСвет" : "ЭнергоДар";
-      setBanner(
-        companyTitle + " (" + modeLabel + "): позиций в справочнике — " + st.catalogMap.size +
-        ", активных коробов (TRUE) — " + activeBoxesCount +
-        ", кодов — " + activeItemsCount + " шт.",
-        "success"
-      );
-    }
-
-    async function loadCompanyData(companyKey, forceRefresh) {
-      const companyTitle = companyKey === "belsvet" ? "БелСвет" : "ЭнергоДар";
-      setBanner("Загрузка справочника и базы кодов (" + companyTitle + ")...");
-
-      const catUrl = sources.catalogs[companyKey];
-      const dbUrl = sources.databases[companyKey];
-      const st = stateByCompany[companyKey];
-
-      let catOk = false;
-      let dbOk = false;
-      let fromCacheBoth = false;
-      const errors = [];
-
-      try {
-        const catRes = await fetchTextWithCache(catUrl, STORAGE_KEY_CACHE + "_cat_" + companyKey, !!forceRefresh);
-        st.catalogMap = parseCatalogRows(parseCsv(catRes.text));
-        catOk = true;
-        fromCacheBoth = catRes.fromCache;
-      } catch (err) {
-        errors.push("Справочник: " + err.message);
-      }
-
-      try {
-        const dbRes = await fetchTextWithCache(dbUrl, STORAGE_KEY_CACHE + "_db_" + companyKey, !!forceRefresh);
-        st.dbRows = parseDbRows(parseCsv(dbRes.text));
-        dbOk = true;
-        fromCacheBoth = fromCacheBoth && dbRes.fromCache;
-      } catch (err) {
-        errors.push("База кодов: " + err.message);
-      }
-
-      buildCompanyProducts(companyKey);
-
-      selectedProduct = null;
-      searchInput.value = "";
-      lastGeneratedTsv = "";
-      matrixOutputArea.value = "";
-      copyMatrixBtn.disabled = true;
-      downloadMatrixTsvBtn.disabled = true;
-      resetDashboard();
-
-      if (catOk || dbOk) {
-        const modeLabel = fromCacheBoth ? "из кэша браузера" : "из Google Таблиц";
-        renderCompanyStatsBanner(companyKey, modeLabel);
-        if (errors.length) {
-          setBanner(
-            companyTitle + " (" + modeLabel + "): позиций в справочнике — " + st.catalogMap.size +
-            ", строк в базе — " + st.dbRows.length + ". Частичная ошибка: " + errors.join("; "),
-            "warn"
-          );
+          var prod = map.get(gtin);
+          if (!prod.boxesMap.has(sscc)) {
+            prod.boxesMap.set(sscc, { sscc: sscc, ssccB64: ssccB64, items: [] });
+          }
+          prod.boxesMap.get(sscc).items.push({ kiz: kiz, kizB64: kizB64 });
         }
-      } else {
-        setBanner(
-          "Не удалось загрузить данные для " + companyTitle + " (" + errors.join(" · ") +
-          "). Если открываете с диска (file://), проверьте доступ к интернету или откройте опубликованную страницу.",
+
+        var arr = Array.from(map.values());
+        for (var k = 0; k < arr.length; k++) {
+          arr[k].boxes = Array.from(arr[k].boxesMap.values());
+          var maxN = 0;
+          for (var b = 0; b < arr[k].boxes.length; b++) {
+            if (arr[k].boxes[b].items.length > maxN) maxN = arr[k].boxes[b].items.length;
+          }
+          arr[k].norm = maxN;
+        }
+
+        arr.sort(function (a, b) {
+          if (b.boxes.length !== a.boxes.length) return b.boxes.length - a.boxes.length;
+          return a.name.localeCompare(b.name, "ru");
+        });
+
+        loadedProducts = arr;
+        fillProductSelect(arr);
+
+        var totalBoxes = arr.reduce(function (s, p) { return s + p.boxes.length; }, 0);
+        var totalItems = arr.reduce(function (s, p) {
+          return s + p.boxes.reduce(function (bs, bx) { return bs + bx.items.length; }, 0);
+        }, 0);
+
+        setStatus(
+          cfg.title + ": справочник " + arr.length + " поз., активных коробов " + totalBoxes + ", кодов " + totalItems + " шт.",
+          "ok"
+        );
+      }).catch(function (err) {
+        setStatus(
+          "Ошибка загрузки для " + cfg.title + ": " + err.message + ". Проверьте, что файл открыт через веб-сервер / GitHub Pages (не file://) и листы опубликованы как CSV.",
           "warn"
         );
+      });
+    }
+
+    function fillProductSelect(arr) {
+      var sel = document.getElementById("productSelect");
+      var html = '<option value="">— Выберите позицию (' + arr.length + ') —</option>';
+      for (var i = 0; i < arr.length; i++) {
+        var p = arr[i];
+        html += '<option value="' + p.gtin + '">' + escapeHtml(p.name) + ' [' + p.boxes.length + ' кор.]</option>';
       }
+      sel.innerHTML = html;
     }
 
-    function resetDashboard() {
-      document.getElementById("selectedProductTitle").textContent = "Остатки по позиции: не выбрано";
-      document.getElementById("selectedProductGtin").textContent = "GTIN: —";
-      document.getElementById("statBoxesTotal").textContent = "0";
-      document.getElementById("statBoxesBreakdown").textContent = "полных: 0 · неполных: 0";
-      document.getElementById("statItemsTotal").textContent = "0 шт.";
-      document.getElementById("statStdPack").textContent = "норма короба: —";
-      document.getElementById("statIssueSummary").textContent = "0 кор. / 0 шт.";
-      document.getElementById("statIssueNote").textContent = "укажите кол-во коробов";
-      document.getElementById("statTailStatus").textContent = "—";
-      document.getElementById("statTailHint").textContent = "контроль неполной упаковки";
-      document.getElementById("boxesTableBody").innerHTML =
-        '<tr><td colspan="5" style="color: var(--muted); text-align: center; padding: 16px;">Выберите позицию из справочника, чтобы увидеть доступные короба и их наполнение</td></tr>';
+    function onProductChange() {
+      var gtin = document.getElementById("productSelect").value;
+      currentProduct = loadedProducts.find(function (p) { return p.gtin === gtin; }) || null;
+      lastText = "";
+      document.getElementById("outArea").value = "";
+      document.getElementById("btnCopy").disabled = true;
+      document.getElementById("btnDownload").disabled = true;
+      updateStats();
     }
 
-    function renderSuggestions(query) {
-      const q = String(query || "").trim().toLowerCase();
-      const list = stateByCompany[currentCompany].products;
-      const matches = list.filter(item =>
-        !q ||
-        item.name.toLowerCase().indexOf(q) >= 0 ||
-        item.gtin.indexOf(q) >= 0
-      ).slice(0, 80);
+    function resetView() {
+      document.getElementById("prodTitle").textContent = "Остатки по позиции";
+      document.getElementById("prodGtin").textContent = "GTIN: —";
+      document.getElementById("stBoxes").textContent = "0";
+      document.getElementById("stItems").textContent = "0";
+      document.getElementById("stNorm").textContent = "—";
+      document.getElementById("stPick").textContent = "0 кор. / 0 шт.";
+      document.getElementById("boxesBody").innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:14px;">Выберите товар</td></tr>';
+    }
 
-      if (!matches.length) {
-        suggestionsList.innerHTML = '<div class="suggestion-item"><span class="sug-name" style="color:var(--muted);">Позиции не найдены</span></div>';
-        suggestionsList.classList.add("is-open");
+    function getEligibleBoxes(prod, skipInc) {
+      return prod.boxes.filter(function (b) {
+        if (!skipInc) return true;
+        return prod.norm > 0 && b.items.length >= prod.norm;
+      });
+    }
+
+    function updateStats() {
+      if (!currentProduct) {
+        resetView();
+        return;
+      }
+      var p = currentProduct;
+      var skipInc = document.getElementById("skipIncomplete").checked;
+      var req = Math.max(1, parseInt(document.getElementById("boxQty").value, 10) || 1);
+      var totalItems = p.boxes.reduce(function (s, b) { return s + b.items.length; }, 0);
+      var eligible = getEligibleBoxes(p, skipInc);
+      var picked = eligible.slice(0, req);
+      var pickedSet = new Set(picked.map(function (b) { return b.sscc; }));
+      var pickedItems = picked.reduce(function (s, b) { return s + b.items.length; }, 0);
+
+      document.getElementById("prodTitle").textContent = p.name;
+      document.getElementById("prodGtin").textContent = "GTIN: " + p.gtin;
+      document.getElementById("stBoxes").textContent = String(p.boxes.length);
+      document.getElementById("stItems").textContent = totalItems + " шт.";
+      document.getElementById("stNorm").textContent = p.norm ? (p.norm + " шт.") : "—";
+      document.getElementById("stPick").textContent = picked.length + " кор. / " + pickedItems + " шт.";
+
+      var tbody = document.getElementById("boxesBody");
+      if (!p.boxes.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--muted); padding:14px;">Нет доступных коробов</td></tr>';
         return;
       }
 
-      suggestionsList.innerHTML = matches.map(item => {
-        const totalBoxes = item.boxes.length;
-        const totalItems = item.boxes.reduce((s, b) => s + b.items.length, 0);
-        const partialCount = item.stdBoxSize > 0
-          ? item.boxes.filter(b => b.items.length < item.stdBoxSize).length
-          : 0;
-        return (
-          '<div class="suggestion-item" data-gtin="' + escapeHtml(item.gtin) + '">' +
-            '<span class="sug-name">' + escapeHtml(item.name) + '</span>' +
-            '<span class="sug-meta">' +
-              '<span>GTIN: <strong class="mono">' + escapeHtml(item.gtin) + '</strong></span>' +
-              '<span>Коробов: <strong>' + totalBoxes + '</strong>' + (partialCount ? ' (неполных: ' + partialCount + ')' : '') + '</span>' +
-              '<span>Кодов: <strong>' + totalItems + ' шт.</strong>' + (item.stdBoxSize ? ' (норма: ' + item.stdBoxSize + ')' : '') + '</span>' +
-            '</span>' +
-          '</div>'
-        );
-      }).join("");
-      suggestionsList.classList.add("is-open");
+      var rowsHtml = "";
+      for (var i = 0; i < p.boxes.length; i++) {
+        var b = p.boxes[i];
+        var cnt = b.items.length;
+        var isFull = p.norm > 0 && cnt >= p.norm;
+        var isPicked = pickedSet.has(b.sscc);
+        var qText = isPicked ? "В выдаче" : (!isFull && skipInc ? "Пропущен" : "В очереди");
+        rowsHtml += "<tr>" +
+          "<td>" + (i + 1) + "</td>" +
+          "<td class="mono">" + escapeHtml(b.sscc) + "</td>" +
+          "<td>" + cnt + "</td>" +
+          "<td>" + (isFull ? "Полный" : "Неполный") + "</td>" +
+          "<td>" + qText + "</td>" +
+        "</tr>";
+      }
+      tbody.innerHTML = rowsHtml;
     }
 
-    function escapeHtml(str) {
-      return String(str)
+    function makeMatrixOutput() {
+      if (!currentProduct) {
+        setStatus("Сначала выберите товар из списка.", "warn");
+        return;
+      }
+      var skipInc = document.getElementById("skipIncomplete").checked;
+      var req = Math.max(1, parseInt(document.getElementById("boxQty").value, 10) || 1);
+      var picked = getEligibleBoxes(currentProduct, skipInc).slice(0, req);
+
+      if (!picked.length) {
+        setStatus("Нет подходящих коробов для выдачи.", "warn");
+        return;
+      }
+
+      var lines = [];
+      for (var i = 0; i < picked.length; i++) {
+        var b = picked[i];
+        for (var j = 0; j < b.items.length; j++) {
+          lines.push(b.items[j].kiz + "	" + b.items[j].kizB64);
+        }
+        lines.push(b.sscc + "	" + b.ssccB64);
+      }
+
+      lastText = lines.join("
+");
+      document.getElementById("outArea").value = lastText;
+      document.getElementById("btnCopy").disabled = false;
+      document.getElementById("btnDownload").disabled = false;
+      setStatus("Сформировано строк: " + lines.length + " (коробов: " + picked.length + ").", "ok");
+    }
+
+    function copyOutput() {
+      if (!lastText) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(lastText).catch(function () {});
+      }
+      var ta = document.getElementById("outArea");
+      ta.select();
+      document.execCommand("copy");
+      setStatus("Скопировано в буфер обмена.", "ok");
+    }
+
+    function downloadOutput() {
+      if (!lastText || !currentProduct) return;
+      var blob = new Blob(["﻿" + lastText], { type: "text/tab-separated-values;charset=utf-8;" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "ssc_" + currentCompany + "_" + currentProduct.gtin + ".tsv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
     }
 
-    function getEligibleBoxes(product, skipPartial) {
-      return product.boxes
-        .map((b, idx) => ({
-          ...b,
-          idx,
-          count: b.items.length,
-          isFull: product.stdBoxSize > 0 && b.items.length >= product.stdBoxSize
-        }))
-        .filter(b => !skipPartial || b.isFull);
-    }
-
-    function updateProductDashboard() {
-      if (!selectedProduct) return;
-
-      const skipPartial = onlyFullBoxesCheck.checked;
-      const reqBoxes = Math.max(1, Number(boxesCountInput.value) || 1);
-
-      const totalBoxes = selectedProduct.boxes.length;
-      const fullBoxes = selectedProduct.stdBoxSize > 0
-        ? selectedProduct.boxes.filter(b => b.items.length >= selectedProduct.stdBoxSize).length
-        : 0;
-      const partialBoxes = Math.max(0, totalBoxes - fullBoxes);
-      const totalItems = selectedProduct.boxes.reduce((s, b) => s + b.items.length, 0);
-
-      const eligible = getEligibleBoxes(selectedProduct, skipPartial);
-      const picked = eligible.slice(0, reqBoxes);
-      const pickedSsccSet = new Set(picked.map(b => b.sscc));
-      const pickedItemsCount = picked.reduce((s, b) => s + b.count, 0);
-
-      document.getElementById("selectedProductTitle").textContent = selectedProduct.name;
-      document.getElementById("selectedProductGtin").textContent = "GTIN: " + selectedProduct.gtin;
-
-      document.getElementById("statBoxesTotal").textContent = totalBoxes + " кор.";
-      document.getElementById("statBoxesBreakdown").textContent = "полных: " + fullBoxes + " · неполных: " + partialBoxes;
-
-      document.getElementById("statItemsTotal").textContent = totalItems + " шт.";
-      document.getElementById("statStdPack").textContent = selectedProduct.stdBoxSize
-        ? "норма короба: " + selectedProduct.stdBoxSize + " шт."
-        : "нет активных коробов";
-
-      document.getElementById("statIssueSummary").textContent = picked.length + " кор. / " + pickedItemsCount + " шт.";
-      document.getElementById("statIssueNote").textContent = picked.length < reqBoxes
-        ? "запрошено " + reqBoxes + ", доступно " + eligible.length
-        : "готово к выгрузке";
-
-      const lastBox = selectedProduct.boxes[selectedProduct.boxes.length - 1];
-      if (lastBox && selectedProduct.stdBoxSize > 0 && lastBox.items.length < selectedProduct.stdBoxSize) {
-        document.getElementById("statTailStatus").textContent = lastBox.items.length + " из " + selectedProduct.stdBoxSize + " шт.";
-        document.getElementById("statTailHint").textContent = skipPartial
-          ? "защищён: не попадёт в автовыдачу"
-          : "внимание: разрешён к выдаче";
-      } else {
-        document.getElementById("statTailStatus").textContent = totalBoxes ? "Все полные" : "Нет остатков";
-        document.getElementById("statTailHint").textContent = "контроль неполной упаковки";
-      }
-
-      const tbody = document.getElementById("boxesTableBody");
-      if (!selectedProduct.boxes.length) {
-        tbody.innerHTML =
-          '<tr><td colspan="5" style="color: var(--muted); text-align: center; padding: 16px;">По этой позиции сейчас нет коробов со статусом TRUE</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = selectedProduct.boxes.map((b, i) => {
-        const cnt = b.items.length;
-        const isFull = selectedProduct.stdBoxSize > 0 && cnt >= selectedProduct.stdBoxSize;
-        const isPicked = pickedSsccSet.has(b.sscc);
-        const rowClass = isPicked ? "is-selected" : (!isFull ? "is-partial" : "");
-        const badge = isFull
-          ? '<span class="tag full">Полный (' + cnt + '/' + selectedProduct.stdBoxSize + ')</span>'
-          : '<span class="tag partial">Неполный (' + cnt + '/' + selectedProduct.stdBoxSize + ')</span>';
-        let statusText = "В резерве";
-        if (isPicked) statusText = "В текущей выдаче";
-        else if (!isFull && skipPartial) statusText = "Пропущен (неполный)";
-
-        return (
-          '<tr class="' + rowClass + '">' +
-            '<td>' + (i + 1) + '</td>' +
-            '<td class="mono">' + escapeHtml(b.sscc) + '</td>' +
-            '<td><strong>' + cnt + ' шт.</strong></td>' +
-            '<td>' + badge + '</td>' +
-            '<td>' + statusText + '</td>' +
-          '</tr>'
-        );
-      }).join("");
-    }
-
-    function selectProductByGtin(gtin) {
-      const found = stateByCompany[currentCompany].products.find(item => item.gtin === gtin);
-      if (!found) return;
-      selectedProduct = found;
-      searchInput.value = found.name;
-      suggestionsList.classList.remove("is-open");
-      lastGeneratedTsv = "";
-      matrixOutputArea.value = "";
-      copyMatrixBtn.disabled = true;
-      downloadMatrixTsvBtn.disabled = true;
-      updateProductDashboard();
-    }
-
-    function buildMatrixIssueFile() {
-      if (!selectedProduct) {
-        setBanner("Сначала выберите товар из справочника.", "warn");
-        return;
-      }
-
-      const skipPartial = onlyFullBoxesCheck.checked;
-      const reqBoxes = Math.max(1, Number(boxesCountInput.value) || 1);
-      const eligible = getEligibleBoxes(selectedProduct, skipPartial);
-
-      if (!eligible.length) {
-        setBanner("По этой позиции нет доступных коробов с учётом выбранного фильтра.", "warn");
-        return;
-      }
-
-      const picked = eligible.slice(0, reqBoxes);
-      const lines = [];
-
-      picked.forEach((box) => {
-        box.items.forEach(item => {
-          lines.push(item.kiz + "	" + item.kizB64);
-        });
-        lines.push(box.sscc + "	" + box.ssccB64);
-      });
-
-      lastGeneratedTsv = lines.join("
-");
-      matrixOutputArea.value = lastGeneratedTsv;
-      copyMatrixBtn.disabled = false;
-      downloadMatrixTsvBtn.disabled = false;
-
-      const totalCodes = picked.reduce((s, b) => s + b.count, 0);
-      setBanner(
-        "Сформирован файл для Project Matrix: " + picked.length + " кор. (" + totalCodes + " КИЗ + " + picked.length + " SSCC).",
-        "success"
-      );
-    }
-
-    document.querySelectorAll(".company-tab[data-company]").forEach(tab => {
-      tab.addEventListener("click", (e) => {
-        e.preventDefault();
-        const nextCompany = tab.getAttribute("data-company");
-        if (!nextCompany || nextCompany === currentCompany) return;
-        currentCompany = nextCompany;
-        document.querySelectorAll(".company-tab[data-company]").forEach(t => {
-          t.classList.toggle("is-active", t.getAttribute("data-company") === currentCompany);
-        });
-        loadCompanyData(currentCompany, false);
-      });
+    window.addEventListener("DOMContentLoaded", function () {
+      loadCompany(currentCompany, false);
     });
-
-    document.getElementById("reloadDataBtn").addEventListener("click", () => {
-      loadCompanyData(currentCompany, true);
-    });
-
-    searchInput.addEventListener("focus", () => renderSuggestions(searchInput.value));
-    searchInput.addEventListener("input", () => renderSuggestions(searchInput.value));
-
-    document.addEventListener("click", (e) => {
-      if (!e.target.closest(".field-group")) {
-        suggestionsList.classList.remove("is-open");
-      }
-    });
-
-    suggestionsList.addEventListener("click", (e) => {
-      const itemEl = e.target.closest(".suggestion-item[data-gtin]");
-      if (itemEl) {
-        selectProductByGtin(itemEl.getAttribute("data-gtin"));
-      }
-    });
-
-    boxesCountInput.addEventListener("input", updateProductDashboard);
-    onlyFullBoxesCheck.addEventListener("change", updateProductDashboard);
-    document.getElementById("buildIssueBtn").addEventListener("click", buildMatrixIssueFile);
-
-    copyMatrixBtn.addEventListener("click", async () => {
-      if (!lastGeneratedTsv) return;
-      try {
-        await navigator.clipboard.writeText(lastGeneratedTsv);
-      } catch (e) {
-        matrixOutputArea.select();
-        document.execCommand("copy");
-      }
-      setBanner("Строки для Project Matrix скопированы в буфер обмена.", "success");
-    });
-
-    downloadMatrixTsvBtn.addEventListener("click", () => {
-      if (!lastGeneratedTsv || !selectedProduct) return;
-      const blob = new Blob(["﻿" + lastGeneratedTsv], { type: "text/tab-separated-values;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = "ssc_" + currentCompany + "_" + selectedProduct.gtin + ".tsv";
-      a.click();
-      URL.revokeObjectURL(url);
-      setBanner("Файл ssc_" + currentCompany + "_" + selectedProduct.gtin + ".tsv скачан.", "success");
-    });
-
-    const catBelInput = document.getElementById("catalogBelsvetUrl");
-    const catEnInput = document.getElementById("catalogEnergodarUrl");
-    const dbBelInput = document.getElementById("dbBelsvetUrl");
-    const dbEnInput = document.getElementById("dbEnergodarUrl");
-
-    function syncSourceInputs() {
-      catBelInput.value = sources.catalogs.belsvet;
-      catEnInput.value = sources.catalogs.energodar;
-      dbBelInput.value = sources.databases.belsvet;
-      dbEnInput.value = sources.databases.energodar;
-    }
-
-    document.getElementById("toggleSourcesBtn").addEventListener("click", () => {
-      const el = document.getElementById("sourcesBody");
-      el.style.display = el.style.display === "none" ? "block" : "none";
-    });
-
-    document.getElementById("saveSourcesBtn").addEventListener("click", () => {
-      sources = {
-        catalogs: {
-          belsvet: catBelInput.value.trim() || DEFAULT_SOURCES.catalogs.belsvet,
-          energodar: catEnInput.value.trim() || DEFAULT_SOURCES.catalogs.energodar
-        },
-        databases: {
-          belsvet: dbBelInput.value.trim() || DEFAULT_SOURCES.databases.belsvet,
-          energodar: dbEnInput.value.trim() || DEFAULT_SOURCES.databases.energodar
-        }
-      };
-      try {
-        localStorage.setItem(STORAGE_KEY_SOURCES, JSON.stringify(sources));
-      } catch (e) {}
-      loadCompanyData(currentCompany, true);
-    });
-
-    document.getElementById("resetSourcesBtn").addEventListener("click", () => {
-      sources = JSON.parse(JSON.stringify(DEFAULT_SOURCES));
-      try {
-        localStorage.removeItem(STORAGE_KEY_SOURCES);
-      } catch (e) {}
-      syncSourceInputs();
-      loadCompanyData(currentCompany, true);
-    });
-
-    // Переключатель темы Tom Studio — только в нижнем блоке
-    const bulbToggleEl = document.getElementById("bulbToggle");
-
-    function isEffectiveDarkTheme() {
-      const explicit = document.documentElement.getAttribute("data-theme");
-      if (explicit === "dark") return true;
-      if (explicit === "light") return false;
-      return Boolean(window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
-    }
-
-    function syncBulbButton() {
-      if (!bulbToggleEl) return;
-      const dark = isEffectiveDarkTheme();
-      bulbToggleEl.classList.toggle("is-lit", !dark);
-      bulbToggleEl.classList.toggle("is-off", dark);
-      bulbToggleEl.title = dark ? "Тёмная тема — включить свет" : "Светлая тема — выключить свет";
-    }
-
-    if (bulbToggleEl) {
-      bulbToggleEl.addEventListener("click", (e) => {
-        e.preventDefault();
-        const nextDark = !isEffectiveDarkTheme();
-        document.documentElement.setAttribute("data-theme", nextDark ? "dark" : "light");
-        syncBulbButton();
-      });
-    }
-
-    if (window.matchMedia) {
-      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-        if (!document.documentElement.getAttribute("data-theme")) {
-          syncBulbButton();
-        }
-      });
-    }
-
-    syncBulbButton();
-    syncSourceInputs();
-    loadCompanyData(currentCompany, false);
   </script>
 </body>
 </html>
