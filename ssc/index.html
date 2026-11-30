@@ -297,25 +297,25 @@
       <div class="row-top">
         <h2 class="title">Выбор компании и товара</h2>
         <div class="btn-group">
-          <button type="button" id="btnCompanyBelsvet" class="active-tab" onclick="selectCompany('belsvet')">БелСвет</button>
-          <button type="button" id="btnCompanyEnergodar" onclick="selectCompany('energodar')">ЭнергоДар</button>
-          <button type="button" id="btnRefresh" onclick="refreshCurrentCompany()">Обновить CSV</button>
+          <button type="button" id="btnCompanyBelsvet" class="active-tab">БелСвет</button>
+          <button type="button" id="btnCompanyEnergodar">ЭнергоДар</button>
+          <button type="button" id="btnRefresh">Обновить CSV</button>
         </div>
       </div>
 
       <div class="controls">
         <div>
           <label for="productSelect">Товар из справочника</label>
-          <select id="productSelect" onchange="onProductChange()">
+          <select id="productSelect">
             <option value="">— Загрузка справочника... —</option>
           </select>
         </div>
         <div>
           <label for="boxQty">Коробов</label>
-          <input type="number" id="boxQty" value="1" min="1" step="1" oninput="updateStats()" />
+          <input type="number" id="boxQty" value="1" min="1" step="1" />
         </div>
         <div>
-          <button type="button" class="primary" onclick="makeMatrixOutput()">Сформировать</button>
+          <button type="button" class="primary" id="btnMake">Сформировать</button>
         </div>
       </div>
 
@@ -352,7 +352,7 @@
       <div class="row-top">
         <h2 class="title">Короба в базе</h2>
         <label class="opt-row" style="margin:0;">
-          <input type="checkbox" id="skipIncomplete" checked onchange="updateStats()" />
+          <input type="checkbox" id="skipIncomplete" checked />
           <span>Не брать неполные короба автоматически</span>
         </label>
       </div>
@@ -379,8 +379,8 @@
       <div class="row-top">
         <h2 class="title">Выдача для Project Matrix</h2>
         <div class="btn-group">
-          <button type="button" id="btnCopy" disabled onclick="copyOutput()">Копировать</button>
-          <button type="button" id="btnDownload" class="primary" disabled onclick="downloadOutput()">Скачать .tsv</button>
+          <button type="button" id="btnCopy" disabled>Копировать</button>
+          <button type="button" class="primary" id="btnDownload" disabled>Скачать .tsv</button>
         </div>
       </div>
       <textarea id="outArea" readonly placeholder="Здесь появятся строки: сначала штучные коды короба, затем сам SSCC..."></textarea>
@@ -388,7 +388,7 @@
 
     <div class="ts-bar footer-bar">
       <span class="ts-brand">Tom Studio</span>
-      <button type="button" id="btnTheme" onclick="toggleTheme()">💡 Тема</button>
+      <button type="button" id="btnTheme">💡 Тема</button>
       <span class="ts-sub">SSC · System of Storage Codes</span>
     </div>
   </div>
@@ -638,7 +638,7 @@
         var qText = isPicked ? "В выдаче" : (!isFull && skipInc ? "Пропущен" : "В очереди");
         rowsHtml += "<tr>" +
           "<td>" + (i + 1) + "</td>" +
-          "<td class="mono">" + escapeHtml(b.sscc) + "</td>" +
+          "<td class='mono'>" + escapeHtml(b.sscc) + "</td>" +
           "<td>" + cnt + "</td>" +
           "<td>" + (isFull ? "Полный" : "Неполный") + "</td>" +
           "<td>" + qText + "</td>" +
@@ -708,6 +708,23 @@
     }
 
     window.addEventListener("DOMContentLoaded", function () {
+      document.getElementById("btnCompanyBelsvet").addEventListener("click", function () {
+        selectCompany("belsvet");
+      });
+      document.getElementById("btnCompanyEnergodar").addEventListener("click", function () {
+        selectCompany("energodar");
+      });
+      document.getElementById("btnRefresh").addEventListener("click", function () {
+        refreshCurrentCompany();
+      });
+      document.getElementById("productSelect").addEventListener("change", onProductChange);
+      document.getElementById("boxQty").addEventListener("input", updateStats);
+      document.getElementById("btnMake").addEventListener("click", makeMatrixOutput);
+      document.getElementById("skipIncomplete").addEventListener("change", updateStats);
+      document.getElementById("btnCopy").addEventListener("click", copyOutput);
+      document.getElementById("btnDownload").addEventListener("click", downloadOutput);
+      document.getElementById("btnTheme").addEventListener("click", toggleTheme);
+
       loadCompany(currentCompany, false);
     });
   </script>
