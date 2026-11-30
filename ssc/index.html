@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tom Studio · SSC</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%232563eb'/><text x='32' y='41' text-anchor='middle' font-size='26' font-weight='bold' fill='%23fff'>S</text></svg>" />
   <style>
     :root {
       --bg: #f3f4f6;
@@ -434,12 +435,8 @@
         } else {
           if (c === '"') { q = true; }
           else if (c === ",") { row.push(cur); cur = ""; }
-          else if (c === "
-" && n === "
-") { row.push(cur); rows.push(row); row = []; cur = ""; i++; }
-          else if (c === "
-" || c === "
-") { row.push(cur); rows.push(row); row = []; cur = ""; }
+          else if (c === "\r" && n === "\n") { row.push(cur); rows.push(row); row = []; cur = ""; i++; }
+          else if (c === "\n" || c === "\r") { row.push(cur); rows.push(row); row = []; cur = ""; }
           else { cur += c; }
         }
       }
@@ -448,7 +445,7 @@
     }
 
     function normGtin(val) {
-      var d = String(val || "").replace(/\D+/g, "");
+      var d = String(val || "").replace(/[^0-9]+/g, "");
       if (!d) return "";
       if (d.length === 13) return "0" + d;
       if (d.length >= 14) return d.slice(-14);
@@ -456,9 +453,9 @@
     }
 
     function extractGtin(kiz) {
-      var m = String(kiz || "").match(/(?:\(01\)|^01)(\d{14})/);
+      var m = String(kiz || "").match(/(?:\(01\)|^01)([0-9]{14})/);
       if (m) return m[1];
-      var d = String(kiz || "").replace(/\D+/g, "");
+      var d = String(kiz || "").replace(/[^0-9]+/g, "");
       return d.length >= 14 ? d.slice(0, 14) : "";
     }
 
@@ -668,13 +665,12 @@
       for (var i = 0; i < picked.length; i++) {
         var b = picked[i];
         for (var j = 0; j < b.items.length; j++) {
-          lines.push(b.items[j].kiz + "	" + b.items[j].kizB64);
+          lines.push(b.items[j].kiz + "\t" + b.items[j].kizB64);
         }
-        lines.push(b.sscc + "	" + b.ssccB64);
+        lines.push(b.sscc + "\t" + b.ssccB64);
       }
 
-      lastText = lines.join("
-");
+      lastText = lines.join("\n");
       document.getElementById("outArea").value = lastText;
       document.getElementById("btnCopy").disabled = false;
       document.getElementById("btnDownload").disabled = false;
@@ -694,7 +690,7 @@
 
     function downloadOutput() {
       if (!lastText || !currentProduct) return;
-      var blob = new Blob(["﻿" + lastText], { type: "text/tab-separated-values;charset=utf-8;" });
+      var blob = new Blob(["\uFEFF" + lastText], { type: "text/tab-separated-values;charset=utf-8;" });
       var url = URL.createObjectURL(blob);
       var a = document.createElement("a");
       a.href = url;
