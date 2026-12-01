@@ -47,3 +47,28 @@ showProductNameCheck=false
 showRawCodeCheck=true
 gtinSourceSelect=both
 
+
+
+[25x43 ЕКБ]
+inputMode=auto
+labelWidthMm=25
+labelHeightMm=43
+matrixSizeMm=20
+offsetXMm=0
+offsetYMm=0
+defaultBoxNum=1
+matrixDxMm=0
+matrixDyMm=-6.2
+markerDxMm=0
+markerDyMm=-5
+serialDxMm=0
+serialDyMm=-1.8
+bottomDxMm=0
+bottomDyMm=-1.2
+skipEmptyCheck=true
+showMarkersCheck=true
+numberingModeSelect=box_group
+showProductNameCheck=true
+showRawCodeCheck=true
+gtinSourceSelect=both
+
