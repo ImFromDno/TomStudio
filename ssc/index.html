@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tom Studio · SSC (Apps Script)</title>
+  <title>Tom studio · Выдача марок</title>
   <style>
     :root {
       --paper: #f6f5f0;
@@ -13,7 +13,6 @@
       --sub: #5c6861;
       --hair: #d7ddd8;
       --teal: #0f766e;
-      --teal-hi: #115e59;
       --teal-wash: rgba(15, 118, 110, 0.10);
       --amber: #b45309;
       --amber-wash: #fef3c7;
@@ -41,7 +40,11 @@
     .seg { display: inline-flex; background: var(--tint); border: 1px solid var(--hair); border-radius: 999px; padding: 3px; }
     .seg button { border: 0; background: transparent; color: var(--sub); padding: 6px 13px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
     .seg button.on { background: var(--sheet); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.08); }
-    .btn { border: 1px solid var(--hair); background: var(--sheet); color: var(--ink); padding: 8px 12px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
+      border: 1px solid var(--hair); background: var(--sheet); color: var(--ink);
+      padding: 8px 12px; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
     .btn:disabled { opacity: 0.4; cursor: not-allowed; }
     .btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; }
     .status-strip {
@@ -85,13 +88,13 @@
 <body>
   <div class="wrap">
     <div class="top">
-      <div><span class="brand">Tom studio</span><span class="title">Выдача марок · Google Sheets</span></div>
+      <div><span class="brand">Tom studio</span><span class="title">Выдача марок · CSV + Apps Script</span></div>
       <div class="controls">
         <div class="seg">
           <button type="button" id="bBelsvet" class="on">БелСвет</button>
           <button type="button" id="bEnergodar">ЭнергоДар</button>
         </div>
-        <button type="button" id="bReload" class="btn">Обновить лист</button>
+        <button type="button" id="bReload" class="btn">Обновить CSV</button>
       </div>
     </div>
 
@@ -99,7 +102,7 @@
       <span id="stMsg">Загрузка...</span>
       <div style="display:flex;gap:12px;align-items:center;font-size:12.5px;color:var(--sub);">
         <label style="cursor:pointer;"><input type="checkbox" id="chkSkipInc" checked /> только целые</label>
-        <label style="cursor:pointer;"><input type="checkbox" id="chkMark" checked /> ставить FALSE в таблице</label>
+        <label style="cursor:pointer;"><input type="checkbox" id="chkMark" checked /> помечать в таблице (/exec)</label>
       </div>
     </div>
 
@@ -137,7 +140,7 @@
               <tbody id="boxTb"><tr><td colspan="4" style="text-align:center;color:var(--sub);">Выберите позицию</td></tr></tbody>
             </table>
           </div>
-          <div class="hint">Коробки, где часть или все марки уже выданы (`FALSE`), помечаются как <b>уже печатались</b>.</div>
+          <div class="hint">Коробки с уже выданными марками (`FALSE`) или префиксом `X` помечаются как <b>уже печатались</b>.</div>
         </div>
       </div>
 
@@ -147,7 +150,7 @@
             <span>2. Очередь (<span id="qCnt">0</span>)</span>
             <div style="display:flex;gap:6px;">
               <button type="button" id="bClearQ" class="btn" disabled>Очистить</button>
-              <button type="button" id="bRun" class="btn primary" disabled>Выдать и записать FALSE</button>
+              <button type="button" id="bRun" class="btn primary" disabled>Выдать и записать</button>
             </div>
           </div>
           <div class="tbl-wrap" style="max-height:185px;margin-top:0;">
@@ -175,16 +178,195 @@
 
   <script>
   (function () {
+    var EXEC_URL = "https://script.google.com/macros/s/AKfycbwHmUF7HE1YGBbd3fLeKxU1qvgGPUDctg3MZyjAO9CrO7_qoppf_y6qBOKKydX4JMCJ/exec";
+    var SOURCES = {
+      belsvet: {
+        label: "БелСвет",
+        baseCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTAshwyk9vhnZYJA_P66at3K37yu3b_P2MFhwapmLfBKUJ1zLktpLcH3JdZAQtiddIYYON77ZqzxJGd/pub?gid=0&single=true&output=csv",
+        dictCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTF_e2qsgUoRP_k6TZp0iP4Ybvy8yhVpr6JPHqmO0LpSFsvj0vIqLTLWdb8j_3dqWcdxdas0h8JhHMY/pub?gid=0&single=true&output=csv"
+      },
+      energodar: {
+        label: "ЭнергоДар",
+        baseCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTAshwyk9vhnZYJA_P66at3K37yu3b_P2MFhwapmLfBKUJ1zLktpLcH3JdZAQtiddIYYON77ZqzxJGd/pub?gid=2083454400&single=true&output=csv",
+        dictCsv: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTF_e2qsgUoRP_k6TZp0iP4Ybvy8yhVpr6JPHqmO0LpSFsvj0vIqLTLWdb8j_3dqWcdxdas0h8JhHMY/pub?gid=21252746&single=true&output=csv"
+      }
+    };
+
     var st = { firm: "belsvet", products: [], gtin: "", queue: [], lastTsv: "" };
     function $(id) { return document.getElementById(id); }
     function esc(s) { return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
     function setMsg(txt, cls) { var n = $("stMsg"); n.textContent = txt; n.className = cls || ""; }
     function curProd() { return st.gtin ? (st.products.find(function (p) { return p.gtin === st.gtin; }) || null) : null; }
 
+    function parseCsv(text) {
+      var rows = [], row = [], cell = "", inQ = false;
+      for (var i = 0; i < text.length; i++) {
+        var ch = text[i], nx = text[i + 1];
+        if (inQ) {
+          if (ch === '"' && nx === '"') { cell += '"'; i++; }
+          else if (ch === '"') { inQ = false; }
+          else { cell += ch; }
+        } else {
+          if (ch === '"') { inQ = true; }
+          else if (ch === ",") { row.push(cell); cell = ""; }
+          else if (ch === "\n" || ch === "\r") {
+            if (ch === "\r" && nx === "\n") i++;
+            row.push(cell); cell = "";
+            if (row.some(function (c) { return String(c).trim() !== ""; })) rows.push(row);
+            row = [];
+          } else {
+            cell += ch;
+          }
+        }
+      }
+      if (cell.length || row.length) {
+        row.push(cell);
+        if (row.some(function (c) { return String(c).trim() !== ""; })) rows.push(row);
+      }
+      return rows;
+    }
+
+    function normGtin(v) {
+      var d = String(v == null ? "" : v).replace(/\D+/g, "");
+      if (!d) return "";
+      if (d.length === 13) return "0" + d;
+      if (d.length >= 14) return d.slice(-14);
+      return d.padStart(14, "0");
+    }
+
+    function extractGtin(kiz) {
+      var s = String(kiz == null ? "" : kiz);
+      var m = s.match(/(?:\(01\)|^01)(\d{14})/);
+      if (m) return m[1];
+      var d = s.replace(/\D+/g, "");
+      return d.length >= 14 ? d.slice(0, 14) : "";
+    }
+
+    function isTrueFlag(v) {
+      var s = String(v == null ? "" : v).trim().toUpperCase();
+      return s === "TRUE" || s === "1" || s === "ДА" || s === "YES";
+    }
+
+    function fetchCsv(url) {
+      var sep = url.indexOf("?") >= 0 ? "&" : "?";
+      return fetch(url + sep + "_t=" + Date.now(), { cache: "no-store" })
+        .then(function (r) {
+          if (!r.ok) throw new Error("CSV HTTP " + r.status);
+          return r.text();
+        })
+        .then(parseCsv);
+    }
+
+    function parseDictionary(rows) {
+      var map = new Map();
+      for (var i = 0; i < rows.length; i++) {
+        var r = rows[i];
+        var foundGtin = "";
+        var foundName = "";
+        for (var c = 0; c < r.length; c++) {
+          var raw = String(r[c] == null ? "" : r[c]).trim();
+          if (!raw) continue;
+          var digits = raw.replace(/\D+/g, "");
+          if (!foundGtin && (digits.length === 13 || digits.length === 14) && digits.length >= raw.replace(/\s+/g, "").length - 2) {
+            foundGtin = normGtin(digits);
+          } else if (!foundName && /[А-Яа-яA-Za-z]/.test(raw) && raw.length > 2) {
+            foundName = raw;
+          }
+        }
+        if (foundGtin && foundName) {
+          map.set(foundGtin, foundName);
+        }
+      }
+      return map;
+    }
+
+    function calcModalNorm(boxes) {
+      var freq = new Map();
+      for (var i = 0; i < boxes.length; i++) {
+        var b = boxes[i];
+        if (b.splitX || b.totalCount <= 0) continue;
+        freq.set(b.totalCount, (freq.get(b.totalCount) || 0) + 1);
+      }
+      var bestNorm = 0, bestCnt = 0;
+      freq.forEach(function (cnt, val) {
+        if (cnt > bestCnt || (cnt === bestCnt && val > bestNorm)) {
+          bestCnt = cnt;
+          bestNorm = val;
+        }
+      });
+      return bestNorm;
+    }
+
+    function buildProductsFromRows(baseRows, dictMap) {
+      var prodMap = new Map();
+      var boxSeq = 0;
+
+      for (var r = 1; r < baseRows.length; r++) {
+        var row = baseRows[r];
+        var active = isTrueFlag(row[0]);
+        var rawSscc = String(row[1] == null ? "" : row[1]).trim();
+        var ssccB64 = String(row[2] == null ? "" : row[2]).trim();
+        var kiz = String(row[3] == null ? "" : row[3]).trim();
+        var kizB64 = String(row[4] == null ? "" : row[4]).trim();
+
+        var gtin = extractGtin(kiz);
+        if (!gtin || !rawSscc) continue;
+
+        var hasX = rawSscc.indexOf("X") === 0;
+        var baseSscc = hasX ? rawSscc.slice(1) : rawSscc;
+
+        if (!prodMap.has(gtin)) {
+          prodMap.set(gtin, {
+            gtin: gtin,
+            name: dictMap.get(gtin) || ("Позиция " + gtin),
+            boxesMap: new Map(),
+            norm: 0
+          });
+        }
+
+        var p = prodMap.get(gtin);
+        if (!p.boxesMap.has(baseSscc)) {
+          p.boxesMap.set(baseSscc, {
+            orderIndex: boxSeq++,
+            baseSscc: baseSscc,
+            splitX: hasX,
+            ssccB64: ssccB64,
+            printedBefore: !active,
+            items: []
+          });
+        } else if (hasX) {
+          p.boxesMap.get(baseSscc).splitX = true;
+        }
+
+        var box = p.boxesMap.get(baseSscc);
+        if (active) box.printedBefore = false;
+        box.items.push({ active: active, rawSscc: rawSscc, kiz: kiz, kizB64: kizB64 });
+      }
+
+      var list = [];
+      prodMap.forEach(function (p) {
+        var boxes = Array.from(p.boxesMap.values())
+          .sort(function (a, b) { return a.orderIndex - b.orderIndex; });
+        list.push({
+          gtin: p.gtin,
+          name: p.name,
+          norm: calcModalNorm(boxes),
+          boxes: boxes
+        });
+      });
+
+      list.sort(function (a, b) {
+        var wa = a.boxes.filter(function (x) { return !x.splitX && boxFreeCount(x) > 0; }).length;
+        var wb = b.boxes.filter(function (x) { return !x.splitX && boxFreeCount(x) > 0; }).length;
+        return wb !== wa ? wb - wa : a.name.localeCompare(b.name, "ru");
+      });
+
+      return list;
+    }
+
     function boxFreeCount(b) { return b.items.filter(function (it) { return it.active; }).length; }
     function isBoxPrinted(b) {
-      var anyInactive = b.items.some(function (it) { return !it.active; });
-      return Boolean(b.printedBefore || anyInactive);
+      return Boolean(b.printedBefore || b.splitX || b.items.some(function (it) { return !it.active; }));
     }
 
     function refreshTopCounters() {
@@ -228,8 +410,7 @@
       for (var i = 0; i < p.boxes.length; i++) {
         var b = p.boxes[i];
         var code = b.splitX ? ("X" + b.baseSscc) : b.baseSscc;
-        var printed = isBoxPrinted(b);
-        var badge = printed
+        var badge = isBoxPrinted(b)
           ? '<span class="badge-printed">уже печатался</span>'
           : '<span class="badge-fresh">не печатался</span>';
         h += "<tr><td>" + (i + 1) + "</td><td class='mono'>" + esc(code) + "</td><td>" + boxFreeCount(b) + " / " + b.items.length + "</td><td>" + badge + "</td></tr>";
@@ -278,6 +459,7 @@
     }
 
     function loadFirm(firm) {
+      var cfg = SOURCES[firm] || SOURCES.belsvet;
       st.firm = firm;
       st.gtin = "";
       st.queue = [];
@@ -291,59 +473,140 @@
       renderPicked();
       renderQueue();
       refreshTopCounters();
-      setMsg("Читаю лист " + (firm === "belsvet" ? "БелСвет" : "ЭнергоДар") + "...", "");
+      setMsg("Читаю CSV базу и справочник (" + cfg.label + ")...", "");
 
-      google.script.run
-        .withSuccessHandler(function (res) {
-          st.products = res.products || [];
+      Promise.all([fetchCsv(cfg.baseCsv), fetchCsv(cfg.dictCsv)])
+        .then(function (res) {
+          var dictMap = parseDictionary(res[1]);
+          st.products = buildProductsFromRows(res[0], dictMap);
           refreshTopCounters();
           renderPicked();
-          setMsg("Лист «" + res.sheetName + "»: позиций " + st.products.length, "ok");
+          setMsg(cfg.label + ": позиций " + st.products.length + ", в справочнике названий " + dictMap.size, "ok");
         })
-        .withFailureHandler(function (err) {
-          setMsg("Ошибка загрузки: " + err.message, "warn");
-        })
-        .getInventoryData(firm);
+        .catch(function (err) {
+          setMsg("Ошибка чтения CSV: " + err.message, "warn");
+        });
+    }
+
+    function buildLocalTsvAndMarks(skipIncomplete) {
+      var usedBoxes = new Set();
+      var tsvLines = [];
+      var markBoxes = new Set();
+      var markXBoxes = new Set();
+      var printedWarnings = [];
+
+      for (var q = 0; q < st.queue.length; q++) {
+        var req = st.queue[q];
+        var pr = st.products.find(function (x) { return x.gtin === req.gtin; });
+        if (!pr) continue;
+        var qty = Math.max(1, parseInt(req.qty, 10) || 1);
+
+        if (req.kind === "box") {
+          var cands = pr.boxes.filter(function (b) {
+            if (usedBoxes.has(b.baseSscc) || b.splitX || boxFreeCount(b) <= 0) return false;
+            if (skipIncomplete && pr.norm > 0 && boxFreeCount(b) < pr.norm) return false;
+            return true;
+          }).slice(0, qty);
+
+          for (var i = 0; i < cands.length; i++) {
+            var bx = cands[i];
+            usedBoxes.add(bx.baseSscc);
+            markBoxes.add(bx.baseSscc);
+            if (isBoxPrinted(bx)) printedWarnings.push(bx.baseSscc);
+            for (var j = 0; j < bx.items.length; j++) {
+              if (bx.items[j].active) tsvLines.push(bx.items[j].kiz + "\t" + bx.items[j].kizB64);
+            }
+            tsvLines.push(bx.baseSscc + "\t" + bx.ssccB64);
+          }
+        } else {
+          var ordered = pr.boxes.slice().sort(function (a, b) {
+            var ax = a.splitX && boxFreeCount(a) > 0 ? 0 : 1;
+            var bx = b.splitX && boxFreeCount(b) > 0 ? 0 : 1;
+            return ax !== bx ? ax - bx : a.orderIndex - b.orderIndex;
+          });
+          var need = qty;
+          for (var bi = 0; bi < ordered.length && need > 0; bi++) {
+            var box = ordered[bi];
+            if (usedBoxes.has(box.baseSscc)) continue;
+            var free = box.items.filter(function (it) { return it.active; });
+            if (!free.length) continue;
+            var take = Math.min(need, free.length);
+            var fullTake = !box.splitX && take === box.items.length && free.length === box.items.length;
+            for (var t = 0; t < take; t++) {
+              tsvLines.push(free[t].kiz + "\t" + free[t].kizB64);
+              need--;
+            }
+            if (fullTake) {
+              usedBoxes.add(box.baseSscc);
+              markBoxes.add(box.baseSscc);
+              if (isBoxPrinted(box)) printedWarnings.push(box.baseSscc);
+              tsvLines.push(box.baseSscc + "\t" + box.ssccB64);
+            } else {
+              markXBoxes.add(box.baseSscc);
+            }
+          }
+        }
+      }
+
+      return {
+        tsv: tsvLines.join("\n"),
+        lineCount: tsvLines.length,
+        boxes: Array.from(markBoxes),
+        xBoxes: Array.from(markXBoxes),
+        printedWarnings: Array.from(new Set(printedWarnings))
+      };
     }
 
     function runIssue() {
       if (!st.queue.length) return;
+      var built = buildLocalTsvAndMarks($("chkSkipInc").checked);
+      st.lastTsv = built.tsv;
+      $("outTa").value = st.lastTsv;
+      $("bCopy").disabled = !st.lastTsv;
+      $("bSave").disabled = !st.lastTsv;
+
+      var warnTxt = built.printedWarnings.length
+        ? (" · ВНИМАНИЕ, уже печатались: " + built.printedWarnings.join(", "))
+        : "";
+
+      if (!$("chkMark").checked) {
+        $("outInfo").textContent = "Строк: " + built.lineCount + " (отметка в таблице выключена)" + warnTxt;
+        setMsg("TSV сформирован (" + built.lineCount + " строк), запись в таблицу пропущена." + warnTxt, built.printedWarnings.length ? "warn" : "ok");
+        return;
+      }
+
       $("bRun").disabled = true;
-      setMsg("Формирую TSV и обновляю таблицу...", "");
+      setMsg("TSV готов (" + built.lineCount + " строк). Отправляю отметки в Apps Script...", "");
 
-      google.script.run
-        .withSuccessHandler(function (res) {
-          $("bRun").disabled = false;
-          st.lastTsv = res.tsv || "";
-          $("outTa").value = st.lastTsv;
-          $("bCopy").disabled = !st.lastTsv;
-          $("bSave").disabled = !st.lastTsv;
-
-          var warnTxt = (res.printedBoxes && res.printedBoxes.length)
-            ? (" · ВНИМАНИЕ, уже печатались ранее: " + res.printedBoxes.join(", "))
-            : "";
-          $("outInfo").textContent = "Строк: " + res.lineCount + " · Помечено FALSE: " + res.markedCount + warnTxt;
-          setMsg("Готово: строк " + res.lineCount + ", отмечено FALSE: " + res.markedCount + warnTxt, res.printedBoxes && res.printedBoxes.length ? "warn" : "ok");
-
-          google.script.run
-            .withSuccessHandler(function (inv) {
-              st.products = inv.products || [];
-              st.queue = [];
-              refreshTopCounters();
-              renderPicked();
-              renderQueue();
-            })
-            .getInventoryData(st.firm);
-        })
-        .withFailureHandler(function (err) {
-          $("bRun").disabled = false;
-          setMsg("Ошибка выдачи: " + err.message, "warn");
-        })
-        .buildAndCommitIssue({
+      fetch(EXEC_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "commit",
           firm: st.firm,
           queue: st.queue,
           skipIncomplete: $("chkSkipInc").checked,
-          markInSheet: $("chkMark").checked
+          markInSheet: true
+        })
+      })
+        .then(function (r) {
+          if (!r.ok) throw new Error("HTTP " + r.status);
+          return r.json();
+        })
+        .then(function (res) {
+          $("bRun").disabled = false;
+          if (!res || res.ok === false) throw new Error((res && res.error) || "Ошибка записи");
+          var xList = (res.openedXBoxes && res.openedXBoxes.length) ? res.openedXBoxes : built.xBoxes;
+          var xTxt = xList.length ? (" · Префикс X: " + xList.join(", ")) : "";
+          $("outInfo").textContent = "Строк: " + built.lineCount + " · Помечено FALSE: " + (res.markedCount || 0) + xTxt + warnTxt;
+          setMsg("Записано в таблицу: FALSE — " + (res.markedCount || 0) + xTxt + warnTxt, built.printedWarnings.length ? "warn" : "ok");
+          st.queue = [];
+          renderQueue();
+          setTimeout(function () { loadFirm(st.firm); }, 1200);
+        })
+        .catch(function (err) {
+          $("bRun").disabled = false;
+          setMsg("TSV сформирован, но запись в таблицу не прошла: " + err.message, "warn");
         });
     }
 
