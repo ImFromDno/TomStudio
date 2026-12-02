@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Tom studio — Project Matrix (4 в ряд)</title>
+  <script src="https://unpkg.com/bwip-js@4.5.1/dist/bwip-js-browser.min.js"></script>
+  <style>
+    :root {
+      --bg: #f4f4f9;
+      --card: #ffffff;
+      --card-2: #fafafa;
+      --text: #222222;
+      --muted: #666666;
+      --border: #dcdce5;
+      --accent: #1a73e8;
+      --accent-hover: #1557b0;
+      --bar-bg: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%);
+      --cols: 4;
+      --gap: 8px;
+      --label-pad: 8px;
+      --dm-size: 72px;
+      --font-size: 11px;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --bar-bg: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 10px auto 28px;
+      padding: 0 16px;
+      max-width: 1160px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .ts-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 18px;
+      border-radius: 14px;
+      background: var(--bar-bg);
+      color: #ffffff;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+    }
+
+    .ts-brand { font-size: 19px; font-weight: 800; white-space: nowrap; }
+    .ts-divider { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.28); }
+    .ts-sub { font-size: 14px; font-weight: 600; color: #e2e8f0; }
+
+    .bulb-btn {
+      margin-left: auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.1);
+      font-size: 17px;
+      cursor: pointer;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .grid-controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--card-2);
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+
+    textarea {
+      min-height: 120px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      resize: vertical;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    button.btn {
+      padding: 9px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button.btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    button.btn.primary:hover { background: var(--accent-hover); }
+
+    .labels-grid {
+      display: grid;
+      grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+      gap: var(--gap);
+      background: #ffffff;
+      color: #111111;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    .label-item {
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+      padding: var(--label-pad);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: #ffffff;
+      min-width: 0;
+    }
+
+    .label-item canvas {
+      max-width: 100%;
+      width: var(--dm-size);
+      height: auto;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .label-title {
+      font-size: var(--font-size);
+      font-weight: 700;
+      line-height: 1.25;
+      margin-bottom: 2px;
+      word-break: break-word;
+    }
+
+    .label-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: calc(var(--font-size) - 1px);
+      line-height: 1.2;
+      color: #334155;
+      word-break: break-all;
+    }
+
+    @media print {
+      body {
+        margin: 0;
+        padding: 0;
+        max-width: none;
+        background: #ffffff;
+        color: #000000;
+      }
+      .no-print { display: none !important; }
+      .labels-grid {
+        border: none;
+        border-radius: 0;
+        padding: 0;
+      }
+      .label-item {
+        border: 1px solid #e2e8f0;
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="ts-bar no-print">
+    <span class="ts-brand">Tom studio</span>
+    <span class="ts-divider"></span>
+    <span class="ts-sub">Project Matrix — Завод (4 в ряд)</span>
+    <button type="button" class="bulb-btn" id="themeBtn" title="Переключить тему">💡</button>
+  </header>
+
+  <section class="card no-print">
+    <label class="field">
+      <span>Коды маркировки (по одному на строку; можно вставить из CSV или с символами [GS] / \u001d)</span>
+      <textarea id="codesInput" placeholder="010460000000001221abcDEF123456[GS]91EE01[GS]92abcd1234"></textarea>
+    </label>
+
+    <div class="grid-controls">
+      <label class="field">
+        <span>Колонок в ряду</span>
+        <input type="number" id="colsInput" min="1" max="8" value="4" />
+      </label>
+      <label class="field">
+        <span>Размер DataMatrix (px)</span>
+        <input type="number" id="dmSizeInput" min="36" max="220" value="72" />
+      </label>
+      <label class="field">
+        <span>Зазор между этикетками (px)</span>
+        <input type="number" id="gapInput" min="0" max="40" value="8" />
+      </label>
+      <label class="field">
+        <span>Подпись / артикул (опционально)</span>
+        <input type="text" id="captionInput" placeholder="Например: ДПО / Завод" />
+      </label>
+    </div>
+
+    <div class="btn-row">
+      <button type="button" class="btn primary" id="renderBtn">Сформировать сетку</button>
+      <button type="button" class="btn" id="printBtn">Печать / PDF</button>
+      <button type="button" class="btn" id="sampleBtn">Вставить пример (8 шт.)</button>
+      <button type="button" class="btn" id="clearBtn">Очистить</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div id="labelsGrid" class="labels-grid"></div>
+  </section>
+
+  <footer class="ts-bar no-print" style="margin-top: 18px;">
+    <span class="ts-brand">Tom studio</span>
+    <span class="ts-divider"></span>
+    <span class="ts-sub">Версия для печати по 4 кода в ряд</span>
+  </footer>
+
+  <script>
+    const codesInput = document.getElementById('codesInput');
+    const colsInput = document.getElementById('colsInput');
+    const dmSizeInput = document.getElementById('dmSizeInput');
+    const gapInput = document.getElementById('gapInput');
+    const captionInput = document.getElementById('captionInput');
+    const labelsGrid = document.getElementById('labelsGrid');
+    const renderBtn = document.getElementById('renderBtn');
+    const printBtn = document.getElementById('printBtn');
+    const sampleBtn = document.getElementById('sampleBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const themeBtn = document.getElementById('themeBtn');
+
+    function normalizeCode(rawLine) {
+      let s = String(rawLine || '').trim();
+      if (!s) return '';
+      if (s.startsWith('"') && s.endsWith('"') && s.length > 1) {
+        s = s.slice(1, -1).replace(/""/g, '"');
+      }
+      // Если вставили строку CSV с заголовком
+      if (s.toLowerCase() === 'код маркировки') return '';
+      // Поддержка текстового маркера [GS] и управляющего \u001d
+      return s.replace(/\[GS\]/gi, '\u001d');
+    }
+
+    function applyLayoutVars() {
+      const cols = Math.max(1, Math.min(8, Number(colsInput.value) || 4));
+      const dmSize = Math.max(36, Math.min(220, Number(dmSizeInput.value) || 72));
+      const gap = Math.max(0, Math.min(40, Number(gapInput.value) || 8));
+      document.documentElement.style.setProperty('--cols', String(cols));
+      document.documentElement.style.setProperty('--dm-size', dmSize + 'px');
+      document.documentElement.style.setProperty('--gap', gap + 'px');
+    }
+
+    async function renderLabels() {
+      applyLayoutVars();
+      labelsGrid.innerHTML = '';
+
+      const lines = codesInput.value
+        .split(/\r?\n/)
+        .map(normalizeCode)
+        .filter(Boolean);
+
+      const caption = captionInput.value.trim();
+
+      if (!lines.length) {
+        labelsGrid.innerHTML = '<div style="grid-column: 1 / -1; color: #64748b; padding: 16px;">Нет кодов для отображения. Вставьте коды или нажмите «Вставить пример».</div>';
+        return;
+      }
+
+      for (const code of lines) {
+        const item = document.createElement('div');
+        item.className = 'label-item';
+
+        const canvas = document.createElement('canvas');
+        item.appendChild(canvas);
+
+        if (caption) {
+          const titleEl = document.createElement('div');
+          titleEl.className = 'label-title';
+          titleEl.textContent = caption;
+          item.appendChild(titleEl);
+        }
+
+        const codeEl = document.createElement('div');
+        codeEl.className = 'label-code';
+        codeEl.textContent = code.replace(/\u001d/g, '[GS]');
+        item.appendChild(codeEl);
+
+        labelsGrid.appendChild(item);
+
+        try {
+          bwipjs.toCanvas(canvas, {
+            bcid: 'datamatrix',
+            text: code,
+            scale: 3,
+            padding: 2
+          });
+        } catch (err) {
+          const errEl = document.createElement('div');
+          errEl.style.color = '#dc2626';
+          errEl.style.fontSize = '11px';
+          errEl.textContent = 'Ошибка DM: ' + (err && err.message ? err.message : '');
+          item.appendChild(errEl);
+        }
+      }
+    }
+
+    sampleBtn.addEventListener('click', () => {
+      const sample = Array.from({ length: 8 }, (_, i) =>
+        `010460123456789021${String(100000 + i)}[GS]91EE01[GS]92XYZ${i + 1}QWER`
+      ).join('\n');
+      codesInput.value = sample;
+      renderLabels();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      codesInput.value = '';
+      renderLabels();
+    });
+
+    renderBtn.addEventListener('click', renderLabels);
+    printBtn.addEventListener('click', () => window.print());
+    colsInput.addEventListener('change', applyLayoutVars);
+    dmSizeInput.addEventListener('change', applyLayoutVars);
+    gapInput.addEventListener('change', applyLayoutVars);
+
+    themeBtn.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme');
+      document.documentElement.setAttribute('data-theme', cur === 'dark' ? 'light' : 'dark');
+    });
+
+    sampleBtn.click();
+  </script>
+</body>
+</html>
