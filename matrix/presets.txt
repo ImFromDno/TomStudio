@@ -72,3 +72,26 @@ showProductNameCheck=true
 showRawCodeCheck=true
 gtinSourceSelect=both
 
+
+[20x30 Ростов]
+inputMode=auto
+labelWidthMm=20
+labelHeightMm=30
+matrixSizeMm=15.5
+offsetXMm=1.2
+offsetYMm=-1.4
+defaultBoxNum=1
+matrixDxMm=0
+matrixDyMm=0
+markerDxMm=0
+markerDyMm=0
+serialDxMm=0
+serialDyMm=0
+bottomDxMm=0
+bottomDyMm=0
+skipEmptyCheck=true
+showMarkersCheck=true
+numberingModeSelect=box_group
+showProductNameCheck=true
+showRawCodeCheck=false
+gtinSourceSelect=both
