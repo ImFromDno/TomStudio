@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Очистка КИЗ от криптохвостов — Честный ЗНАК</title>
+  <!-- Подключение шрифтов Inter и JetBrains Mono для чёткого отображения кодов маркировки -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (xlsx.js) для работы с Excel и CSV локально в браузере -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            brand: {
+              50: '#eef6ff',
+              100: '#d9eaff',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Плавные скроллбары для таблиц с длинными кодами */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.7);
+    }
+    .code-cell {
+      word-break: break-all;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+  <!-- Уведомление (Toast) вместо alert() -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Шапка -->
+  <header class="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <!-- Иконка DataMatrix / сканера -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2m10 0h2a2 2 0 012 2v2m0 10v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M7 7h3v3H7V7zm7 0h3v3h-3V7zm-7 7h3v3H7v-3zm7 3h3m-3-3h1m2 0h0" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">Очистка КИЗ от криптохвостов</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium bg-emerald-100 text-emerald-800 dark:bg-emerald-950/80 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              100% локально в браузере
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Сохраняет все листы, колонки, заголовки и SSCC-коды коробов без изменений</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-load-sample" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition cursor-pointer">
+          Тестовый пример
+        </button>
+        <button id="btn-theme" type="button" title="Переключить тему" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700/80 transition cursor-pointer">
+          <!-- Солнце / Луна -->
+          <svg id="icon-sun" class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="icon-moon" class="w-4 h-4 block dark:hidden text-slate-700" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Основной контент -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Верхний блок: Загрузка файла / Вставка текста + Параметры парсинга -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Левая колонка: Зона загрузки и буфер обмена -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
+          <div class="flex gap-2">
+            <button id="tab-file" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white transition cursor-pointer">
+              Загрузить файл
+            </button>
+            <button id="tab-paste" type="button" class="px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+              Вставить из буфера / текст
+            </button>
+          </div>
+          <span id="active-file-badge" class="hidden text-xs font-mono px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 truncate max-w-[200px]"></span>
+        </div>
+
+        <!-- Вкладка 1: Drag & Drop -->
+        <div id="panel-file" class="flex-1 flex flex-col">
+          <label id="drop-zone" for="file-input" class="flex-1 min-h-[190px] border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-500 dark:hover:border-blue-500 rounded-xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition bg-slate-50/60 dark:bg-slate-950/40">
+            <input id="file-input" type="file" accept=".xlsx,.xls,.csv,.txt,.tsv" class="hidden" />
+            <div class="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+              </svg>
+            </div>
+            <p class="text-sm font-semibold text-slate-800 dark:text-slate-100">
+              Перетащите таблицу агрегации сюда или <span class="text-blue-600 dark:text-blue-400 underline">выберите файл</span>
+            </p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5">
+              Поддерживаются форматы <span class="font-mono font-medium">.xlsx</span>, <span class="font-mono font-medium">.xls</span>, <span class="font-mono font-medium">.csv</span>, <span class="font-mono font-medium">.txt</span>
+            </p>
+            <p class="text-[11px] text-slate-400 dark:text-slate-500 mt-2">
+              Все листы, столбцы, SSCC коробов и формулы/значения вне КИЗ останутся нетронутыми
+            </p>
+          </label>
+        </div>
+
+        <!-- Вкладка 2: Вставка текста/таблицы из буфера -->
+        <div id="panel-paste" class="hidden flex-1 flex flex-col space-y-3">
+          <textarea id="paste-input" rows="6" placeholder="Вставьте сюда скопированные строки из Excel (Ctrl+V) или список кодов маркировки по одному на строку..." class="w-full flex-1 rounded-xl border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs text-slate-500 dark:text-slate-400">Поддерживается табличная вставка из Excel (TSV) и списки CSV/TXT</span>
+            <button id="btn-process-paste" type="button" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+              Обработать текст
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Правая колонка: Настройки распознавания криптохвоста -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm flex flex-col justify-between space-y-4">
+        <div>
+          <div class="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3 mb-3">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Правила обрезки КИЗ</h2>
+            <span class="text-xs font-mono text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-950/60 px-2 py-0.5 rounded-md">01 + GTIN(14) + 21 + SN</span>
+          </div>
+
+          <!-- Режим длины серийного номера -->
+          <div class="space-y-2">
+            <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              Длина серийного номера (после AI <span class="font-mono">21</span>):
+            </label>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="serial-mode-group">
+              <button type="button" data-mode="auto" class="serial-mode-btn px-2.5 py-2 rounded-xl text-xs font-semibold border border-blue-600 bg-blue-600 text-white transition cursor-pointer text-center">
+                Авто (GS / 91–93)
+              </button>
+              <button type="button" data-mode="6" class="serial-mode-btn px-2.5 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer text-center">
+                Ровно 6 симв.
+              </button>
+              <button type="button" data-mode="7" class="serial-mode-btn px-2.5 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer text-center">
+                Ровно 7 симв.
+              </button>
+              <button type="button" data-mode="13" class="serial-mode-btn px-2.5 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer text-center">
+                Ровно 13 симв.
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed pt-1">
+              <strong>Авто</strong> отрезает по символу разделителя <span class="font-mono">GS (0x1D)</span> или по началу криптохвоста (<span class="font-mono">91</span> / <span class="font-mono">92</span> / <span class="font-mono">93</span>). Если завод прислал склеенную строку без GS и в серийнике встречаются цифры <span class="font-mono">91/92</span> — выберите точную длину серийника (6, 7 или 13).
+            </p>
+          </div>
+        </div>
+
+        <!-- Дополнительные опции -->
+        <div class="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2.5">
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="opt-strip-fnc1" type="checkbox" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-700" />
+            <span class="text-xs text-slate-700 dark:text-slate-300">Убирать ведущий символ FNC1 / GS (<span class="font-mono">]d2</span>, <span class="font-mono">\u001d</span>) в начале кода</span>
+          </label>
+          <label class="flex items-center gap-2.5 cursor-pointer select-none">
+            <input id="opt-trim-spaces" type="checkbox" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-700" />
+            <span class="text-xs text-slate-700 dark:text-slate-300">Удалять случайные пробелы и переносы строк внутри КИЗ</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <!-- Блок статистики и экспорта (появляется после загрузки данных) -->
+    <div id="results-section" class="hidden space-y-6">
+
+      <!-- Карточки статистики + Панель экспорта -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 shadow-sm space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <!-- Статистика -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 flex-1">
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Всего непустых ячеек</div>
+              <div id="stat-total" class="text-lg sm:text-xl font-bold font-mono mt-0.5">0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50">
+              <div class="text-[11px] font-medium text-emerald-700 dark:text-emerald-400">Очищено КИЗов</div>
+              <div id="stat-cleaned" class="text-lg sm:text-xl font-bold font-mono text-emerald-700 dark:text-emerald-300 mt-0.5">0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/50">
+              <div class="text-[11px] font-medium text-blue-700 dark:text-blue-400">Уже чистых КИЗов</div>
+              <div id="stat-already-clean" class="text-lg sm:text-xl font-bold font-mono text-blue-700 dark:text-blue-300 mt-0.5">0</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-slate-800">
+              <div class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Не тронуто (SSCC / прочее)</div>
+              <div id="stat-skipped" class="text-lg sm:text-xl font-bold font-mono mt-0.5">0</div>
+            </div>
+          </div>
+
+          <!-- Кнопки экспорта -->
+          <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button id="btn-download-xlsx" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-2 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Скачать .xlsx
+            </button>
+            <button id="btn-download-csv" type="button" class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold shadow-sm flex items-center gap-2 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+              </svg>
+              Скачать .csv
+            </button>
+            <button id="btn-copy-table" type="button" class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2 transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
+              </svg>
+              Копировать таблицу
+            </button>
+            <button id="btn-copy-kiz-only" type="button" class="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-xs sm:text-sm font-medium flex items-center gap-2 transition cursor-pointer" title="Скопировать только очищенные КИЗы списком">
+              Только чистые КИЗы
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Предпросмотр: Вкладки "Сравнение Было -> Стало" и "Итоговая таблица" -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="view-diff-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 transition cursor-pointer">
+              Сравнение (Было → Стало)
+            </button>
+            <button id="view-table-btn" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer">
+              Итоговая таблица (как сохранится)
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Переключатель листов Excel (если листов > 1) -->
+            <div id="sheet-selector-wrap" class="hidden items-center gap-1.5">
+              <span class="text-xs text-slate-500">Лист:</span>
+              <select id="sheet-selector" class="text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 focus:outline-none"></select>
+            </div>
+
+            <!-- Фильтр строк в режиме сравнения -->
+            <select id="diff-filter" class="text-xs font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 focus:outline-none">
+              <option value="changed">Показать только очищенные КИЗы</option>
+              <option value="all">Показать все непустые ячейки</option>
+              <option value="skipped">Показать нетронутые (SSCC / прочее)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Таблица предпросмотра -->
+        <div class="overflow-x-auto max-h-[520px]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="preview-thead" class="bg-slate-50 dark:bg-slate-950 text-slate-500 dark:text-slate-400 uppercase font-semibold sticky top-0 z-10 border-b border-slate-200 dark:border-slate-800">
+            </thead>
+            <tbody id="preview-tbody" class="divide-y divide-slate-100 dark:divide-slate-800/80">
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Подвал таблицы -->
+        <div class="px-5 py-3 bg-slate-50/80 dark:bg-slate-950/60 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span id="preview-footer-info">Показано 0 записей</span>
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/20 border border-emerald-500 inline-block"></span> Чистый КИЗ</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500/20 border border-rose-500 inline-block"></span> Удалённый криптохвост</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-4 text-center text-xs text-slate-400 dark:text-slate-500">
+    Все файлы обрабатываются исключительно в оперативной памяти вашего браузера и никуда не передаются.
+  </footer>
+
+  <script>
+    /**
+     * Глобальное состояние приложения
+     */
+    const state = {
+      workbook: null,            // Исходный объект SheetJS Workbook
+      cleanedWorkbook: null,     // Очищенный объект SheetJS Workbook
+      fileName: 'aggregation',   // Базовое имя файла без расширения
+      fileExt: 'xlsx',           // Исходное расширение
+      serialMode: 'auto',        // 'auto' | '6' | '7' | '13'
+      stripFnc1: true,
+      trimSpaces: true,
+      activeSheet: '',
+      viewMode: 'diff',          // 'diff' | 'table'
+      diffFilter: 'changed',     // 'changed' | 'all' | 'skipped'
+      changes: [],               // Список всех проанализированных ячеек для предпросмотра
+      stats: {
+        total: 0,
+        cleaned: 0,
+        alreadyClean: 0,
+        skipped: 0
+      }
+    };
+
+    /**
+     * Уведомления (Toast) без использования alert()
+     */
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2.5 transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    /**
+     * Проверка, является ли строка SSCC-кодом короба (00 + 18 цифр)
+     */
+    function isSSCC(str) {
+      const clean = str.replace(/[\u001d\x1d\s]/g, '');
+      return /^00\d{18}$/.test(clean);
+    }
+
+    /**
+     * Умная очистка одного значения ячейки от криптохвоста Честный ЗНАК.
+     * Возвращает объект:
+     * {
+     *   status: 'cleaned' | 'already_clean' | 'skipped',
+     *   original: string,
+     *   cleaned: string,
+     *   tail: string
+     * }
+     */
+    function cleanKizValue(rawValue, options) {
+      const original = String(rawValue);
+      let working = original;
+
+      // Удаляем ведущий FNC1 / GS1 префикс (]d2, ]C1, \u001d) если включено
+      if (options.stripFnc1) {
+        working = working.replace(/^(\]d2|\]C1|\u001d|\x1d)+/i, '');
+      }
+
+      // Удаляем пробелы и переносы строк внутри кода при необходимости
+      if (options.trimSpaces) {
+        working = working.replace(/[\r\n\t ]+/g, '');
+      }
+
+      // 1. Защита SSCC кодов (00 + 18 цифр) и коротких строк/чисел/EAN-13
+      if (!working || working.length < 22 || isSSCC(working)) {
+        return { status: 'skipped', original, cleaned: original, tail: '' };
+      }
+
+      // 2. Проверяем структуру КИЗ: начинается с "01" + 14 цифр GTIN + "21"
+      // Допускаем, что в некоторых выгрузках в начале мог остаться символ \u001d
+      const kizHeaderMatch = working.match(/^[\u001d\x1d]?(01\d{14}21)(.+)$/);
+      if (!kizHeaderMatch) {
+        return { status: 'skipped', original, cleaned: original, tail: '' };
+      }
+
+      const prefix = kizHeaderMatch[1]; // "01" + 14 цифр + "21" (ровно 18 символов)
+      const rest = kizHeaderMatch[2];   // Серийный номер + возможный криптохвост
+
+      let serial = '';
+      let tail = '';
+
+      if (options.serialMode !== 'auto') {
+        // Принудительная фиксация длины серийного номера (6, 7 или 13 символов)
+        const fixedLen = parseInt(options.serialMode, 10);
+        // Убираем GS из серийника, если вдруг он попал внутрь
+        const restWithoutLeadingGs = rest.replace(/^[\u001d\x1d]+/, '');
+        if (restWithoutLeadingGs.length >= fixedLen) {
+          serial = restWithoutLeadingGs.slice(0, fixedLen);
+          tail = restWithoutLeadingGs.slice(fixedLen);
+        } else {
+          serial = restWithoutLeadingGs;
+          tail = '';
+        }
+      } else {
+        // АВТООПРЕДЕЛЕНИЕ:
+        // Вариант А: Есть явный разделитель GS (\u001d / \x1d) или текстовый маркер <GS> / [GS] / \x1d
+        const gsMatch = rest.match(/^(.*?)(\u001d|\x1d|<GS>|\[GS\]|\\u001d|\\x1d)(.*)$/i);
+        if (gsMatch) {
+          serial = gsMatch[1];
+          tail = gsMatch[2] + gsMatch[3];
+        } else {
+          // Вариант Б: Разделителя GS нет (Excel или сканер съел управляющий символ 0x1D).
+          // Ищем границу криптохвоста AI 91 (4 символа ключа проверки) + AI 92/93,
+          // либо AI 93 (обычно 4 символа для некоторых товарных групп).
+          // Типичные длины серийника в ЧЗ: 6, 7 или 13 символов.
+          // Проверяем типичные точки разрыва (6, 7, 13), после которых идёт 91....92 или 93....
+          const candidateLengths = [6, 7, 13];
+          let foundSplit = false;
+
+          for (const len of candidateLengths) {
+            if (rest.length > len) {
+              const possibleTail = rest.slice(len);
+              // Проверяем, похож ли остаток на криптохвост:
+              // 1) 91 + 4 символа + 92 + минимум 16 символов криптоподписи
+              // 2) 93 + минимум 4 символа
+              if (
+                /^91.{4}92.{16,}$/.test(possibleTail) ||
+                /^91.{4}$/.test(possibleTail) ||
+                /^92.{20,}$/.test(possibleTail) ||
+                /^93.{4,}$/.test(possibleTail)
+              ) {
+                serial = rest.slice(0, len);
+                tail = possibleTail;
+                foundSplit = true;
+                break;
+              }
+            }
+          }
+
+          // Если точная длина 6/7/13 не совпала, пробуем общий поиск AI 91...92... в строке длиной > 28 символов
+          if (!foundSplit) {
+            const fallbackAiMatch = rest.match(/^(.{4,20}?)(91.{4}92.{16,})$/);
+            if (fallbackAiMatch) {
+              serial = fallbackAiMatch[1];
+              tail = fallbackAiMatch[2];
+            } else {
+              // Криптохвост не обнаружен — считаем, что КИЗ уже чистый
+              serial = rest;
+              tail = '';
+            }
+          }
+        }
+      }
+
+      const cleaned = prefix + serial;
+
+      if (cleaned !== original) {
+        return {
+          status: 'cleaned',
+          original,
+          cleaned,
+          tail: tail || original.slice(cleaned.length)
+        };
+      }
+
+      return {
+        status: 'already_clean',
+        original,
+        cleaned,
+        tail: ''
+      };
+    }
+
+    /**
+     * Визуализация управляющих символов (например \u001d -> [GS]) для удобного отображения в таблице
+     */
+    function formatVisibleControlChars(str) {
+      return String(str)
+        .replace(/\u001d/g, '␝')
+        .replace(/\x1d/g, '␝');
+    }
+
+    /**
+     * Экранирование HTML
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /**
+     * Глубокое клонирование Workbook и обработка всех ячеек
+     */
+    function processWorkbook() {
+      if (!state.workbook) return;
+
+      const options = {
+        serialMode: state.serialMode,
+        stripFnc1: state.stripFnc1,
+        trimSpaces: state.trimSpaces
+      };
+
+      const newWb = XLSX.utils.book_new();
+      const changes = [];
+      const stats = { total: 0, cleaned: 0, alreadyClean: 0, skipped: 0 };
+
+      state.workbook.SheetNames.forEach((sheetName) => {
+        const srcSheet = state.workbook.Sheets[sheetName];
+        // Клонируем лист через массив массивов (AOA) или по ячейкам, чтобы сохранить структуру, типы и пустые ячейки
+        const clonedSheet = {};
+        const keys = Object.keys(srcSheet);
+
+        keys.forEach((key) => {
+          if (key.startsWith('!')) {
+            // Копируем метаданные листа (!ref, !merges, !cols и т.д.)
+            clonedSheet[key] = JSON.parse(JSON.stringify(srcSheet[key]));
+            return;
+          }
+
+          const cell = srcSheet[key];
+          const newCell = { ...cell };
+
+          if (cell && cell.v !== undefined && cell.v !== null && String(cell.v).trim() !== '') {
+            stats.total++;
+            const valStr = String(cell.v);
+            const result = cleanKizValue(valStr, options);
+
+            if (result.status === 'cleaned') {
+              stats.cleaned++;
+              newCell.v = result.cleaned;
+              newCell.t = 's'; // Принудительно сохраняем как строку, чтобы Excel не превратил цифры в экспоненту
+              if (newCell.w) newCell.w = result.cleaned;
+            } else if (result.status === 'already_clean') {
+              stats.alreadyClean++;
+              newCell.t = 's';
+            } else {
+              stats.skipped++;
+            }
+
+            changes.push({
+              sheet: sheetName,
+              cellRef: key,
+              status: result.status,
+              original: result.original,
+              cleaned: result.cleaned,
+              tail: result.tail
+            });
+          }
+
+          clonedSheet[key] = newCell;
+        });
+
+        XLSX.utils.book_append_sheet(newWb, clonedSheet, sheetName);
+      });
+
+      state.cleanedWorkbook = newWb;
+      state.changes = changes;
+      state.stats = stats;
+
+      if (!state.activeSheet || !newWb.SheetNames.includes(state.activeSheet)) {
+        state.activeSheet = newWb.SheetNames[0];
+      }
+
+      updateUI();
+    }
+
+    /**
+     * Обновление интерфейса статистики, селектора листов и таблицы предпросмотра
+     */
+    function updateUI() {
+      const resultsSection = document.getElementById('results-section');
+      resultsSection.classList.remove('hidden');
+
+      // Обновляем цифры статистики
+      document.getElementById('stat-total').textContent = state.stats.total.toLocaleString('ru-RU');
+      document.getElementById('stat-cleaned').textContent = state.stats.cleaned.toLocaleString('ru-RU');
+      document.getElementById('stat-already-clean').textContent = state.stats.alreadyClean.toLocaleString('ru-RU');
+      document.getElementById('stat-skipped').textContent = state.stats.skipped.toLocaleString('ru-RU');
+
+      // Настраиваем селектор листов
+      const sheetNames = state.cleanedWorkbook ? state.cleanedWorkbook.SheetNames : [];
+      const sheetWrap = document.getElementById('sheet-selector-wrap');
+      const sheetSelect = document.getElementById('sheet-selector');
+
+      if (sheetNames.length > 1) {
+        sheetWrap.classList.remove('hidden');
+        sheetWrap.classList.add('flex');
+        sheetSelect.innerHTML = sheetNames
+          .map((name) => `<option value="${escapeHtml(name)}" ${name === state.activeSheet ? 'selected' : ''}>${escapeHtml(name)}</option>`)
+          .join('');
+      } else {
+        sheetWrap.classList.add('hidden');
+        sheetWrap.classList.remove('flex');
+      }
+
+      // Видимость фильтра в зависимости от режима просмотра
+      const diffFilterEl = document.getElementById('diff-filter');
+      diffFilterEl.style.display = state.viewMode === 'diff' ? 'inline-block' : 'none';
+
+      renderPreviewTable();
+    }
+
+    /**
+     * Отрисовка таблицы предпросмотра (режим сравнения или итоговая таблица)
+     */
+    function renderPreviewTable() {
+      const thead = document.getElementById('preview-thead');
+      const tbody = document.getElementById('preview-tbody');
+      const footerInfo = document.getElementById('preview-footer-info');
+
+      if (state.viewMode === 'diff') {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-3 px-4 w-24">Ячейка</th>
+            <th class="py-3 px-4 w-28">Статус</th>
+            <th class="py-3 px-4">Было (с криптохвостом)</th>
+            <th class="py-3 px-4">Стало (чистый КИЗ / значение)</th>
+          </tr>
+        `;
+
+        let filtered = state.changes.filter((item) => item.sheet === state.activeSheet);
+
+        if (state.diffFilter === 'changed') {
+          filtered = filtered.filter((item) => item.status === 'cleaned');
+        } else if (state.diffFilter === 'skipped') {
+          filtered = filtered.filter((item) => item.status === 'skipped');
+        }
+
+        const limit = 300;
+        const slice = filtered.slice(0, limit);
+
+        if (slice.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="4" class="py-8 text-center text-slate-400 dark:text-slate-500">
+                Нет записей для выбранного фильтра на листе «${escapeHtml(state.activeSheet)}». Попробуйте переключить фильтр или режим длины серийного номера.
+              </td>
+            </tr>
+          `;
+        } else {
+          tbody.innerHTML = slice.map((item) => {
+            let badge = '';
+            let originalHtml = '';
+            let cleanedHtml = '';
+
+            if (item.status === 'cleaned') {
+              badge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">Очищен</span>`;
+              const cleanPart = escapeHtml(formatVisibleControlChars(item.cleaned));
+              const tailPart = escapeHtml(formatVisibleControlChars(item.tail));
+              originalHtml = `<span class="text-slate-700 dark:text-slate-300">${cleanPart}</span><span class="bg-rose-100 dark:bg-rose-950/90 text-rose-700 dark:text-rose-300 px-1 rounded underline decoration-rose-400">${tailPart}</span>`;
+              cleanedHtml = `<span class="text-emerald-700 dark:text-emerald-300 font-semibold">${cleanPart}</span>`;
+            } else if (item.status === 'already_clean') {
+              badge = `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300">Уже чистый</span>`;
+              const val = escapeHtml(formatVisibleControlChars(item.original));
+              originalHtml = `<span class="text-slate-600 dark:text-slate-400">${val}</span>`;
+              cleanedHtml = `<span class="text-slate-700 dark:text-slate-200">${val}</span>`;
+            } else {
+              const isBox = isSSCC(item.original);
+              badge = isBox
+                ? `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">SSCC короб</span>`
+                : `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">Без изм.</span>`;
+              const val = escapeHtml(formatVisibleControlChars(item.original));
+              originalHtml = `<span class="text-slate-500 dark:text-slate-400">${val}</span>`;
+              cleanedHtml = `<span class="text-slate-500 dark:text-slate-400">${val}</span>`;
+            }
+
+            return `
+              <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
+                <td class="py-2.5 px-4 font-mono text-slate-400 whitespace-nowrap">${escapeHtml(item.cellRef)}</td>
+                <td class="py-2.5 px-4 whitespace-nowrap">${badge}</td>
+                <td class="py-2.5 px-4 font-mono code-cell">${originalHtml}</td>
+                <td class="py-2.5 px-4 font-mono code-cell">${cleanedHtml}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        footerInfo.textContent = filtered.length > limit
+          ? `Показаны первые ${limit} из ${filtered.length} записей (при скачивании сохраняются все строки без ограничений)`
+          : `Показано ${filtered.length} записей`;
+
+      } else {
+        // Режим "Итоговая таблица (как сохранится)"
+        const sheet = state.cleanedWorkbook.Sheets[state.activeSheet];
+        const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+        const maxCols = rows.reduce((max, r) => Math.max(max, r.length), 0);
+        const displayRows = rows.slice(0, 150);
+
+        if (displayRows.length === 0 || maxCols === 0) {
+          thead.innerHTML = '';
+          tbody.innerHTML = `<tr><td class="py-8 text-center text-slate-400">Лист пустой</td></tr>`;
+          footerInfo.textContent = '0 строк';
+          return;
+        }
+
+        // Заголовки столбцов A, B, C...
+        let headHtml = '<tr><th class="py-2.5 px-3 w-12 text-center">#</th>';
+        for (let c = 0; c < maxCols; c++) {
+          headHtml += `<th class="py-2.5 px-3 font-mono">${XLSX.utils.encode_col(c)}</th>`;
+        }
+        headHtml += '</tr>';
+        thead.innerHTML = headHtml;
+
+        tbody.innerHTML = displayRows.map((row, rIdx) => {
+          let rowHtml = `<td class="py-2 px-3 text-center font-mono text-slate-400 bg-slate-50/50 dark:bg-slate-950/40">${rIdx + 1}</td>`;
+          for (let c = 0; c < maxCols; c++) {
+            const val = row[c] !== undefined ? String(row[c]) : '';
+            const isCleanKiz = /^01\d{14}21/.test(val);
+            const cellClass = isCleanKiz
+              ? 'font-mono text-emerald-700 dark:text-emerald-300 font-medium'
+              : 'font-mono text-slate-700 dark:text-slate-300';
+            rowHtml += `<td class="py-2 px-3 ${cellClass} whitespace-nowrap">${escapeHtml(val)}</td>`;
+          }
+          return `<tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">${rowHtml}</tr>`;
+        }).join('');
+
+        footerInfo.textContent = rows.length > 150
+          ? `Показаны первые 150 из ${rows.length} строк листа «${state.activeSheet}»`
+          : `Всего строк на листе: ${rows.length}`;
+      }
+    }
+
+    /**
+     * Загрузка файла (Excel / CSV / TXT)
+     */
+    function handleFileUpload(file) {
+      if (!file) return;
+
+      const nameParts = file.name.split('.');
+      const ext = nameParts.length > 1 ? nameParts.pop().toLowerCase() : 'xlsx';
+      const baseName = nameParts.join('.') || 'aggregation';
+
+      state.fileName = baseName;
+      state.fileExt = ext;
+
+      const badge = document.getElementById('active-file-badge');
+      badge.textContent = file.name;
+      badge.classList.remove('hidden');
+
+      const reader = new FileReader();
+
+      // Для CSV/TXT читаем как текст с поддержкой UTF-8/CP1251, для XLS/XLSX как ArrayBuffer
+      if (ext === 'csv' || ext === 'txt' || ext === 'tsv') {
+        reader.onload = (e) => {
+          try {
+            const text = e.target.result;
+            parseRawTextToWorkbook(text);
+            showToast(`Файл «${file.name}» успешно загружен`, 'success');
+          } catch (err) {
+            console.error(err);
+            showToast('Ошибка при чтении текстового файла', 'error');
+          }
+        };
+        reader.readAsText(file, 'UTF-8');
+      } else {
+        reader.onload = (e) => {
+          try {
+            const data = new Uint8Array(e.target.result);
+            // raw: true сохраняет строки без автоматического искажения длинных чисел
+            const wb = XLSX.read(data, { type: 'array', raw: true });
+            state.workbook = wb;
+            state.activeSheet = wb.SheetNames[0];
+            processWorkbook();
+            showToast(`Таблица «${file.name}» загружена (${wb.SheetNames.length} лист.)`, 'success');
+          } catch (err) {
+            console.error(err);
+            showToast('Не удалось прочитать Excel-файл. Проверьте формат.', 'error');
+          }
+        };
+        reader.readAsArrayBuffer(file);
+      }
+    }
+
+    /**
+     * Преобразование вставленного текста / CSV / TSV в Workbook с сохранением колонок
+     */
+    function parseRawTextToWorkbook(text) {
+      const normalized = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+      const lines = normalized.split('\n');
+      // Убираем только самую последнюю пустую строку, если она образовалась при переносе
+      if (lines.length > 0 && lines[lines.length - 1] === '') {
+        lines.pop();
+      }
+
+      // Определяем разделитель колонок (табуляция из Excel, точка с запятой или запятая)
+      const firstNonEmpty = lines.find((l) => l.trim().length > 0) || '';
+      let delimiter = '\t';
+      if (firstNonEmpty.includes('\t')) {
+        delimiter = '\t';
+      } else if (firstNonEmpty.includes(';')) {
+        delimiter = ';';
+      } else if (firstNonEmpty.includes(',') && !/^01\d{14}21/.test(firstNonEmpty.trim())) {
+        delimiter = ',';
+      } else {
+        delimiter = null; // Один столбец со списком кодов
+      }
+
+      const aoa = lines.map((line) => {
+        if (!delimiter) return [line];
+        return line.split(delimiter);
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      XLSX.utils.book_append_sheet(wb, ws, 'Агрегация');
+
+      state.workbook = wb;
+      state.activeSheet = 'Агрегация';
+      processWorkbook();
+    }
+
+    /**
+     * Надёжное копирование в буфер обмена через textarea + document.execCommand('copy')
+     */
+    function copyTextToClipboard(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      ta.style.top = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg, 'success');
+      } catch (err) {
+        showToast('Не удалось скопировать в буфер обмена', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    /**
+     * Инициализация обработчиков событий
+     */
+    document.addEventListener('DOMContentLoaded', () => {
+      // Переключение темы (Светлая / Тёмная)
+      const btnTheme = document.getElementById('btn-theme');
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.documentElement.classList.add('dark');
+      }
+      btnTheme.addEventListener('click', () => {
+        document.documentElement.classList.toggle('dark');
+      });
+
+      // Переключение вкладок "Загрузить файл" / "Вставить текст"
+      const tabFile = document.getElementById('tab-file');
+      const tabPaste = document.getElementById('tab-paste');
+      const panelFile = document.getElementById('panel-file');
+      const panelPaste = document.getElementById('panel-paste');
+
+      tabFile.addEventListener('click', () => {
+        tabFile.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white transition cursor-pointer';
+        tabPaste.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer';
+        panelFile.classList.remove('hidden');
+        panelPaste.classList.add('hidden');
+      });
+
+      tabPaste.addEventListener('click', () => {
+        tabPaste.className = 'px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-blue-600 text-white transition cursor-pointer';
+        tabFile.className = 'px-3.5 py-1.5 rounded-lg text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer';
+        panelPaste.classList.remove('hidden');
+        panelFile.classList.add('hidden');
+      });
+
+      // Drag & Drop и выбор файла
+      const dropZone = document.getElementById('drop-zone');
+      const fileInput = document.getElementById('file-input');
+
+      ['dragenter', 'dragover'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.add('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/30');
+        });
+      });
+
+      ['dragleave', 'drop'].forEach((evt) => {
+        dropZone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/30');
+        });
+      });
+
+      dropZone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer.files[0];
+        if (file) handleFileUpload(file);
+      });
+
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) handleFileUpload(file);
+      });
+
+      // Обработка вставленного текста
+      document.getElementById('btn-process-paste').addEventListener('click', () => {
+        const text = document.getElementById('paste-input').value;
+        if (!text.trim()) {
+          showToast('Вставьте данные перед обработкой', 'error');
+          return;
+        }
+        state.fileName = 'pasted_aggregation';
+        state.fileExt = 'xlsx';
+        const badge = document.getElementById('active-file-badge');
+        badge.textContent = 'Буфер обмена';
+        badge.classList.remove('hidden');
+        parseRawTextToWorkbook(text);
+        showToast('Данные из буфера обработаны', 'success');
+      });
+
+      // Кнопки выбора режима длины серийного номера
+      document.querySelectorAll('.serial-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.serialMode = btn.dataset.mode;
+          document.querySelectorAll('.serial-mode-btn').forEach((b) => {
+            if (b.dataset.mode === state.serialMode) {
+              b.className = 'serial-mode-btn px-2.5 py-2 rounded-xl text-xs font-semibold border border-blue-600 bg-blue-600 text-white transition cursor-pointer text-center';
+            } else {
+              b.className = 'serial-mode-btn px-2.5 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 transition cursor-pointer text-center';
+            }
+          });
+          if (state.workbook) processWorkbook();
+        });
+      });
+
+      // Чекбоксы дополнительных опций
+      document.getElementById('opt-strip-fnc1').addEventListener('change', (e) => {
+        state.stripFnc1 = e.target.checked;
+        if (state.workbook) processWorkbook();
+      });
+
+      document.getElementById('opt-trim-spaces').addEventListener('change', (e) => {
+        state.trimSpaces = e.target.checked;
+        if (state.workbook) processWorkbook();
+      });
+
+      // Переключение режима предпросмотра ("Сравнение" / "Итоговая таблица")
+      const viewDiffBtn = document.getElementById('view-diff-btn');
+      const viewTableBtn = document.getElementById('view-table-btn');
+
+      viewDiffBtn.addEventListener('click', () => {
+        state.viewMode = 'diff';
+        viewDiffBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 transition cursor-pointer';
+        viewTableBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer';
+        updateUI();
+      });
+
+      viewTableBtn.addEventListener('click', () => {
+        state.viewMode = 'table';
+        viewTableBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 transition cursor-pointer';
+        viewDiffBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer';
+        updateUI();
+      });
+
+      // Смена листа и фильтра
+      document.getElementById('sheet-selector').addEventListener('change', (e) => {
+        state.activeSheet = e.target.value;
+        renderPreviewTable();
+      });
+
+      document.getElementById('diff-filter').addEventListener('change', (e) => {
+        state.diffFilter = e.target.value;
+        renderPreviewTable();
+      });
+
+      // Скачать .xlsx
+      document.getElementById('btn-download-xlsx').addEventListener('click', () => {
+        if (!state.cleanedWorkbook) return;
+        XLSX.writeFile(state.cleanedWorkbook, `${state.fileName}_clean.xlsx`);
+        showToast('Файл .xlsx сохранён', 'success');
+      });
+
+      // Скачать .csv (активный лист)
+      document.getElementById('btn-download-csv').addEventListener('click', () => {
+        if (!state.cleanedWorkbook) return;
+        const sheet = state.cleanedWorkbook.Sheets[state.activeSheet];
+        const csv = XLSX.utils.sheet_to_csv(sheet, { FS: ';' });
+        // Добавляем BOM UTF-8, чтобы Excel корректно открывал кириллицу в CSV
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${state.fileName}_clean.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Файл .csv сохранён', 'success');
+      });
+
+      // Скопировать всю таблицу (для вставки прямо в Excel через Ctrl+V)
+      document.getElementById('btn-copy-table').addEventListener('click', () => {
+        if (!state.cleanedWorkbook) return;
+        const sheet = state.cleanedWorkbook.Sheets[state.activeSheet];
+        const tsv = XLSX.utils.sheet_to_csv(sheet, { FS: '\t' });
+        copyTextToClipboard(tsv, 'Таблица скопирована в буфер (можно вставлять в Excel)');
+      });
+
+      // Скопировать только очищенные КИЗы
+      document.getElementById('btn-copy-kiz-only').addEventListener('click', () => {
+        const kizList = state.changes
+          .filter((item) => item.sheet === state.activeSheet && (item.status === 'cleaned' || item.status === 'already_clean'))
+          .map((item) => item.cleaned)
+          .join('\n');
+
+        if (!kizList) {
+          showToast('На текущем листе не найдено КИЗов', 'error');
+          return;
+        }
+        copyTextToClipboard(kizList, `Скопировано ${kizList.split('\n').length} чистых КИЗов`);
+      });
+
+      // Загрузка тестового примера таблицы агрегации
+      document.getElementById('btn-load-sample').addEventListener('click', () => {
+        const sampleRows = [
+          ['SSCC короба', 'Код маркировки (КИЗ)', 'Артикул', 'Кол-во'],
+          ['00346070091234567890', '0104607009123456215aBcDeF\u001d91EE06\u001d92dGVzdGNyeXB0b3RhaWwxMjM0NTY3ODkwMTIzNDU2Nzg5MA==', 'ART-101', 1],
+          ['00346070091234567890', '0104607009123456217xYz98791FFD092c2FtcGxlY3J5cHRvdGFpbHdpdGhvdXRnczEyMzQ1Njc4OTA=', 'ART-101', 1],
+          ['00346070091234567890', '010460700912345621Sg7kL9pQm2R4x\u001d93AbCd', 'ART-101', 1],
+          ['00346070091234567891', '010460700912345621CleanKiz123', 'ART-102', 1],
+          ['00346070091234567891', ']d2010460700912345621QwErTy7\u001d9100A1\u001d92YW5vdGhlcmNyeXB0b3NpZ25hdHVyZTEyMzQ1Njc4OTA=', 'ART-102', 1]
+        ];
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(sampleRows);
+        XLSX.utils.book_append_sheet(wb, ws, 'Агрегация_пример');
+
+        state.workbook = wb;
+        state.fileName = 'sample_aggregation';
+        state.fileExt = 'xlsx';
+        state.activeSheet = 'Агрегация_пример';
+
+        const badge = document.getElementById('active-file-badge');
+        badge.textContent = 'sample_aggregation.xlsx';
+        badge.classList.remove('hidden');
+
+        processWorkbook();
+        showToast('Загружен тестовый пример с разными типами криптохвостов', 'info');
+      });
+    });
+  </script>
+</body>
+</html>
